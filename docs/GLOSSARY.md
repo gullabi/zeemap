@@ -52,7 +52,7 @@ Plain-language meanings of the words used in this repository, in alphabetical or
 | likelihood, -ln L | the probability of the observed data given a set of parameters; -ln L is its negative logarithm. Smaller -ln L is better. |
 | limb darkening, mu | the edge (limb) of the star looks darker than its centre; mu is the cosine of the viewing angle at a patch (1 at the centre, 0 at the edge) |
 | lock file | a file listing the exact version of every software package, so the environment can be rebuilt identically |
-| MAGWD | S. Jordan's program that computes the library spectra. Its code is not part of this repository. |
+| MAGWD | S. Jordan's magnetic model-atmosphere code (Jordan 1992); zeemap reads libraries in its format. Its code is not part of this repository. |
 | maintainers | the people with write access to the zeemap repository; they review pull requests and merge them into main (GATES.md) |
 | marginalise, integrate out | remove a parameter we do not care about by averaging over all its values instead of fitting it |
 | Matern-3/2 kernel | a standard formula for how correlated two pixels are, as a function of their distance in wavelength |
@@ -65,6 +65,7 @@ Plain-language meanings of the words used in this repository, in alphabetical or
 | nuisance parameter | a parameter needed to model the data that we do not care about, such as the continuum level. A "declared nuisance" coordinate of the MCMC is sampled but not required to converge and gets no interval: the orientation of a single-phase fit (decision #18) |
 | Numerical Recipes | a book of numerical routines whose code may not be redistributed |
 | optimiser scatter | the standard deviation of -ln L over the end points of one mode after polishing (DESIGN.md section 3); before the Levenberg-Marquardt finish it was 5-25 nats in the research |
+| OpenWD | a public white-dwarf atmosphere and spectrum code with a magnetic DA mode (github.com/kareemelbadry/OpenWD); it can make zeemap libraries |
 | patch | one small piece of the star's surface in the model |
 | phase | where the star is in its rotation, from 0 to 1 |
 | planted problem | synthetic data made from a geometry chosen so that its best mode is hard to find; used to test the search |
@@ -74,7 +75,6 @@ Plain-language meanings of the words used in this repository, in alphabetical or
 | profile walk | computing a profile by stepping a quantity along a grid and re-polishing at each step from the previous point (DESIGN.md section 4b) |
 | psi | the angle between the field and the direction to the observer (see cos psi) |
 | R-hat | a number that compares independent MCMC runs; close to 1 means they agree. "Split": each run is cut in halves, which also detects drift; "rank-normalised": computed on ranks, so heavy tails do not distort it. |
-| RE J0317-853 | the magnetic white dwarf used as the main test case (8 phases of spectra and polarisation) |
 | recorded run | a run whose code version, configuration, inputs and seed are stored with its outputs, so it can be rerun and compared at tolerance (GATES.md, gate C) |
 | seed | the starting number of a random-number generator; the same seed gives the same random numbers |
 | simplex, evolution strategy, CMA-ES, differential evolution | optimisers that need no gradients; the simplex moves dim + 1 points, the others evolve a population of points |

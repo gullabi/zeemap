@@ -78,7 +78,7 @@ milestone:
 | `objective.kind` | `"full"` or `"chi2"` | `"full"` | likelihood |
 | `objective.scale` | true / false | true | unknown noise scale per spectrum |
 | `objective.corr` | `{rho, jitter}` in A, or `false` | `{rho = 4.0, jitter = 0.05}` | short correlated noise: the initial kernel before the kernel fit (DESIGN.md section 5) |
-| `objective.disc` | `{a_I, rho_I, a_VI, rho_VI}` (rho in A), or `false` | `{0.71, 85.0, 0.42, 205.0}` (research values for RE J0317-853) | the long (discrepancy) term of the initial kernel |
+| `objective.disc` | `{a_I, rho_I, a_VI, rho_VI}` (rho in A), or `false` | `{0.71, 85.0, 0.42, 205.0}` (provisional values from the development research) | the long (discrepancy) term of the initial kernel |
 | `objective.kernel_fit` | true / false | true | fit the kernel per spectrum and freeze it (LIKE-2, decision #22); false keeps the initial kernel, or `objective.kernel` |
 | `[[objective.kernel]]` | `{spectrum, rho_short, a, rho_long, j}` (spectrum label as in `run.json`, e.g. `"0.250_I"`; lengths in A; j the white part) | none | a kernel given per spectrum (for example copied from an earlier `run.json`); used when `kernel_fit = false`. A label that matches no spectrum of the configuration (the phase as %.3f, then `_I` or `_VI`, for the kinds the phase uses) stops the reader; a systematics swap that removes spectra (the jackknife, `use_VI = false`) drops their blocks |
 | `objective.continuum` | `{degree}`, or `false` | `{degree = 3}` | Legendre series P_0 ... P_degree times the model I, normalised by the model's norm (LIKE-3) |

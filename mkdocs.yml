@@ -1,0 +1,21 @@
+site_name: zeemap
+site_description: Magnetic field geometries of white dwarfs from phase-resolved spectropolarimetry
+site_url: https://gullabi.github.io/zeemap/
+repo_url: https://github.com/gullabi/zeemap
+edit_uri: ""
+theme:
+  name: readthedocs
+exclude_docs: |
+  review/
+  images/*.py
+nav:
+  - Home: index.md
+  - Formats (library, data, outputs): FORMATS.md
+  - Glossary: GLOSSARY.md
+  - Specification: SPEC.md
+  - Design: DESIGN.md
+  - Verification: VERIFICATION.md
+  - Decisions: DECISIONS.md
+  - Developer interfaces: DEV_INTERFACES.md
+  - Tasks: TASKS.md
+  - Gates: GATES.md

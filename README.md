@@ -58,13 +58,14 @@ looking:
 ```
 
 zeemap does no radiative transfer itself. It needs a **library** of precomputed Stokes I and V spectra on a grid of
-temperature, field strength and field angle, made by a magnetic model-atmosphere code. zeemap ships no library;
-the libraries used so far were computed with MAGWD (S. Jordan, not public), and any code that writes the simple format
-of [docs/FORMATS.md](docs/FORMATS.md) will do. To try zeemap without one, use the toy library generator in `tools/`.
+temperature, field strength and field angle, made by a magnetic model-atmosphere code. zeemap ships no library. Any
+code that writes the simple format of [docs/FORMATS.md](docs/FORMATS.md) will do: libraries made with the public code
+[OpenWD](https://github.com/kareemelbadry/OpenWD) and libraries in the format of MAGWD (S. Jordan; Jordan 1992, A&A
+265, 570) have been tested to load and fit. To try zeemap without one, use the toy library generator in `tools/`.
 
 zeemap is written from scratch and contains no code from other fitting programs or Numerical Recipes.
 
-## Quick start (about 10 minutes, no data needed)
+## Quick start (about 5 minutes, no data needed)
 
 You need Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) (or plain `pip`).
 
@@ -81,7 +82,7 @@ export ZEEMAP_DATA=$PWD/../zeemap-data           # any directory outside the rep
 .venv/bin/python tools/zeeman_library.py        $ZEEMAP_DATA/synth_zeeman
 .venv/bin/python tools/zeeman_library.py inject $ZEEMAP_DATA/obs_dah12
 
-# fit it (about 6 minutes on 4 cores)
+# fit it (about 3 minutes on 4 cores)
 .venv/bin/zeemap fit examples/synth_single.toml -o out/first --seed 1 --starts 40 --workers 4
 less out/first/report.txt
 ```
@@ -93,7 +94,8 @@ that misses the truth. The toy observation is made by the toy's own disc integra
 and why Teff absorbs the difference is not yet understood: it is the first open question in
 [docs/DECISIONS.md](docs/DECISIONS.md). Error bars describe the noise under the model, so a mismatch between model and
 data shows up as a biased value, not as a wider interval. Add `--mcmc` for error bars from MCMC
-inside each mode (slower). `docs/images/make_readme_figure.py` draws the figure above from `out/first`.
+inside each mode (slower). `docs/images/make_readme_figure.py` draws the figure above from `out/first` (it needs
+matplotlib: `uv pip install --python .venv/bin/python matplotlib`).
 
 The commands are `zeemap fit`, `zeemap eval` (evaluate one geometry), `zeemap inject` (simulate an observation from
 a configuration and your library; the quick start uses the toy tool instead, because it also makes the library).

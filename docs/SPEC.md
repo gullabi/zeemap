@@ -23,7 +23,7 @@ total light, called Stokes I) and its circular polarisation (the polarised fract
 phase. zeemap finds the field geometries that reproduce spectra observed at several phases, and says how well each one
 is pinned down.
 
-It works by comparison with a **library**: model spectra computed beforehand by another program (MAGWD, by S. Jordan).
+It works by comparison with a **library**: model spectra computed beforehand by another program (a magnetic model-atmosphere code such as OpenWD).
 Each library spectrum belongs to a small piece of stellar surface with a given temperature (Teff), field strength (B)
 and angle between the field and the line of sight (psi). zeemap covers the star with small patches and looks up each
 patch in the library. It adds up what the observer sees, and compares the sum with the data.
@@ -60,7 +60,7 @@ because both change the numbers.
 - G5. Every result can be rerun later and agrees within stated tolerances.
 
 **Non-goals** (things a reader might expect, which zeemap deliberately does not do)
-- **It does not compute model spectra or atmospheres.** The library comes from MAGWD.
+- **It does not compute model spectra or atmospheres.** The library comes from a model-atmosphere code.
 - **It does not weight modes by Bayesian evidence.** In the research, the order of the best modes changed sign under
   every library and temperature swap and between likelihood variants, and nested-sampling evidence differed by 110 nats
   between two seeds. Such weights would be decided by systematics, not by the data.
@@ -244,7 +244,7 @@ computed and divided by the sum of the patch weights, *then* it equals that one 
   search, refitted once after the band is re-polished, then frozen for the rest of the run (DESIGN.md section 5). The
   fitted values MUST be written to `run.json`, and each parameter that ends at a bound of its range MUST be named per
   spectrum, with its side, in `run.json` and `report.txt`; a configuration MAY instead give the kernel of each spectrum (for
-  example from an earlier run), and then nothing is fitted. Reason: one fixed 4 A kernel, made for RE J0317-853, left
+  example from an earlier run), and then nothing is fitted. Reason: one fixed 4 A kernel, made for a high-field star, left
   the residuals of a real low-field object correlated, and a fitted kernel changed which geometry was best
   (decision #22). (G2)
   Checked by: V1, V4, V15.

@@ -89,7 +89,7 @@ is skipped and T1.2-T1.7 are written from this plan alone. T1.1 stays in the tab
 | T3.3 | process pool with one seed stream per start | SEARCH-5, ENG-2, ENG-3 | T3.1 | `tools/check.sh 1 V6` passes |
 | T3.4 | search statistics, the warning, re-ranking at the error-bar patch count | SEARCH-4, SEARCH-8 | T3.1 | `tools/check.sh 1 V4g` passes |
 | T3.5 | planted test problem (hit rate 0.5-2 %, measured with 500 starts); set the default budget so a run succeeds with probability at least 0.99 | SEARCH-6 | T3.1-T3.4 | `tools/check.sh 3 V17a V17b V17d` passes; the pytest option `--seeds N`, used by gate B, exists |
-| T3.6 | smoothness and patch-count study on RE J0317-853 | SURF-3, FWD-6, FWD-15 | T3.1 | `tools/check.sh 2 V11` passes, with the PCHIP option of T2.4 as the default if linear interpolation fails V11a |
+| T3.6 | smoothness and patch-count study on a real high-field star | SURF-3, FWD-6, FWD-15 | T3.1 | `tools/check.sh 2 V11` passes, with the PCHIP option of T2.4 as the default if linear interpolation fails V11a |
 | T3.7 | a toy field model registered from a test file, run through `fit` | FIELD-4 | T3.1 | `tools/check.sh 1 V7e` passes |
 
 ## M4. Error bars
@@ -127,7 +127,7 @@ that T7.6 needs T7.4. Pass B (T7.7-T7.11) follows. T7.12 needs real data and is 
 | T7.9 | families: link test, components, band components, `families.json`, `family` in `modes.json`, statistics per family | SEARCH-4, SEARCH-9 | T7.7 | `tools/check.sh 1 V3m V4e V4g V7c V7j` passes (V7j: its `families.json` part) |
 | T7.10 | profiles and envelopes per family, the side-by-side table and the two sentences per view; `profiles.json` | UNC-5, UNC-8, REP-1 | T7.9 | `tools/check.sh 1 V1l V4i V7j` passes |
 | T7.11 | scope: mu-grid libraries; the wavelength shift (FWD-13; not built before: T2.3 left it out), velocity and constant, fixed and free, on the model only (DESIGN.md section 5b) | LIB-8, FWD-13 | T7.1 | `tools/check.sh 1 V2g V2k` passes |
-| T7.12 | (outside this repository) the real-object comparison of decision #29: a low-field object with three phases, then RE J0317-853 on two library versions, as recorded runs; the side-by-side tables and the two written interpretations per object, as input for D12 | decision #29 | T7.2-T7.11, T6.1 | the runs are recorded, and the two write-ups exist |
+| T7.12 | (outside this repository) the real-object comparison of decision #29: a low-field object with three phases, then a high-field star on two library versions, as recorded runs; the side-by-side tables and the two written interpretations per object, as input for D12 | decision #29 | T7.2-T7.11, T6.1 | the runs are recorded, and the two write-ups exist |
 | T7.13 | (2026-11-01) checkpoints of every `fit` stage in `<out>/checkpoint/`, `fit --resume` and `fit --from <dir>`, the guard on the search's inputs | ENG-8 | T7.10 | `tools/check.sh 1 V7k` passes |
 
 ## M6. Use in a research project
@@ -140,4 +140,4 @@ as a record, because T7.12 and V18c refer to them.
 | T6.1 | a locked environment for zeemap in that project | M0 | the environment prints its package versions |
 | T6.2 | that project's checks run zeemap's tier 1 on every change, and tier 2 before it moves to a new zeemap commit | T6.1, M1 | the project's checks show zeemap's SUMMARY line, passing |
 | T6.3 | a comparison of two fit outputs at tolerance: `modes.json` (mode tables matched by fingerprint) and `spectra/` | M5 | two runs of the same recorded fit compare equal |
-| T6.4 | first recorded RE J0317-853 fit | T6.1-T6.3 | the run is recorded, and `tools/check.sh 3 V17c V18c` passes |
+| T6.4 | first recorded fit of a real high-field star | T6.1-T6.3 | the run is recorded, and `tools/check.sh 3 V17c V18c` passes |

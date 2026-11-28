@@ -129,15 +129,12 @@ is turned into the star's frame by `Harm4.rotated` (an exact least-squares re-ex
 by (-1)^(l+m) and negates u; canonical form u >= 0. With one phase every coefficient is a declared nuisance
 (decision #18). The papers do not state every convention (normalisation, Condon-Shortley phase, sign, observer side).
 Provisional, until a recorded fit decides it: a published set enters by negating its odd-m coefficients (a
-Condon-Shortley phase), `rotated` and the mirror with u kept (an observer on the +z side). The evidence is an unrecorded
-forward-model study: with this convention the l <= 4 sets of PG 1015+014 (Euchner et al. 2006, Table 4) and Grw+70
-8247 (Jordan 2003) match their published spectra.
-Jordan's printed sign of the field (B_r = -(l+1) ...) gives the mirror image of his spectrum, so a sign read from a paper
-alone is not enough.
+Condon-Shortley phase), `rotated` and the mirror with u kept (an observer on the +z side). Check a converted set
+against the published spectra; a sign read from a paper alone is not enough.
 
 ## 3. Search for modes
 
-**Start distribution** (configurable in `[search.starts]`; the defaults are those of the research, for RE J0317-853):
+**Start distribution** (configurable in `[search.starts]`; provisional defaults for fields of a few hundred MG):
 - |m_d| uniform in [200, 600] MG, direction uniform on the sphere;
 - b_q uniform in [-250, 250] MG, axis uniform on the sphere;
 - |m_o| uniform in [0, 200] MG, direction uniform on the sphere;
@@ -150,8 +147,8 @@ logistic step 2 MG wide, so that gradients exist. End points that break the cut 
 MCMC treats it as part of the prior (density 0 outside).
 
 **Data-informed rules.** The research budget below was measured with two more acceptance rules: the whole surface inside
-the library range, and at least 10 % of the surface between 170 and 210 MG with the smallest |B| at most 195 MG (a rule
-made from the RE J0317-853 data). Such rules may be added in the configuration and are written to `run.json`. Without
+the library range, and a rule on the field distribution made from the star's data (a share of the surface in a narrow
+B range). Such rules may be added in the configuration and are written to `run.json`. Without
 them, more starts may be needed.
 
 **Algorithm:**
@@ -273,7 +270,7 @@ the 45-nat band and the 20-nat gap of the planted problem.
 of m_d, m_o and b_q within +-2 x the library's largest B, each component of c within +-0.4, u within [-1, 1]. A mode
 whose end point touches a limit is flagged (REP-3).
 
-**Measured cost on RE J0317-853.** 250 starts x 5055 evaluations = 1.3e6, plus one restart round (120 x 3240 =
+**Measured cost on a real high-field star (8 phases).** 250 starts x 5055 evaluations = 1.3e6, plus one restart round (120 x 3240 =
 0.4e6): about 1.6e6 evaluations, 40 minutes to 1.5 hours on 12 cores. This reached the near-best set (within 5 nats of
 the best) with an estimated probability of 90 %, but the estimate rests on 3-4 successes, so it is uncertain by a
 factor 2-3. Task T3.5 sets the default budget with the planted problem of V17, for a success probability of at least 0.99. That
@@ -544,7 +541,7 @@ For each spectrum s (one phase and one Stokes quantity, n_s pixels, about 900), 
   window] (rho_long = FWHM when that quarter is shorter), a in [1e-3, 10], j in [0.05, 10]. Optimiser: L-BFGS-B in
   (ln rho_short, ln a, ln rho_long, ln j) from 3 starts (the initial kernel, and both lengths at the geometric
   mid-points of their bounds with a = 1, j = 0.3 and with a = 3, j = 0.1), the best kept. The initial kernel, used by the search before the fit, is `objective.corr` and
-  `objective.disc` (4 A; a = 0.71, 85 A for I; a = 0.42, 205 A for V/I: the research values for RE J0317-853). With
+  `objective.disc` (4 A; a = 0.71, 85 A for I; a = 0.42, 205 A for V/I: provisional values from the development research). With
   `objective.kernel_fit = false` the initial kernel is used throughout (tests, and re-runs with a kernel copied from
   an earlier `run.json`). In the review, on a real low-field object, two fitted Materns (a short length of a few A and
   a long one of tens of A) were much better per spectrum than the default kernel, one Matern less so, and Gaussian
@@ -665,13 +662,13 @@ Libraries and observations are not distributed with zeemap; each user supplies t
 - Measured: 4-7 ms per evaluation at 5000 patches with one process; 2-3 times slower with 8 processes at once (memory
   bandwidth); 400-500 evaluations per second on 4 cores.
 - Records as two factors (decision #41): the disc sum `W @ R` of a record set (nodes x 2M) is 60 % of an
-  evaluation on a library like RE J0317's (8500 nodes, 878 pixels), and at one row it is bound by streaming R from
+  evaluation on a library of 8500 nodes and 878 pixels, and at one row it is bound by streaming R from
   memory. At load each set is factored, R = A B (A orthonormal, nodes x r, by a truncated SVD with each Stokes part
   scaled to unit norm), with the smallest r that holds each part to `forward.COMPRESS_TOL` = 3e-8 relative, below the
   float32 rounding of the stored library; when the two thin products would cost more than half the full one, the
   set stays as it is. The records are replaced by A B, so all paths and checks use one model; the pre-whitened
   matrices of `likelihood.bind_forward` are built from B (r rows instead of the node count). Load cost: the full SVD
-  runs before r is known, about 14 s per record set at the RE J0317 size (8500 x 1756,
+  runs before r is known, about 14 s per record set at that size (8500 x 1756,
   single-threaded), so n_teff x n_shift SVDs per process start (fit, eval, inject, every library swap), paid also when no r
   passes; a fit of many hours does not notice it. The factors are cached per process by the records' hash
   (`forward._FACTORS`) and never released: tens of MB per record set, for every library the process loads.

@@ -431,7 +431,7 @@ Checks that need real data first verify `$ZEEMAP_DATA/MANIFEST.sha256`; a checks
 **V11. Smoothness and patch-count convergence.**
 - What: the smooth model is smooth enough to sample, and the patch counts are high enough.
 - Items:
-  - V11a: smoothness: at 20 000 patches, around one mode of RE J0317-853, along each of the 13 principal directions of
+  - V11a: smoothness: at 20 000 patches, around one mode of a real high-field star, along each of the 13 principal directions of
     the Gauss-Newton covariance (the curvature estimate at the mode), 61 points over +-3 sigma.
     Roughness is the residual of -ln L from a cubic smoothing spline with knots every 0.5 sigma (so that a smooth but
     non-quadratic shape does not count as roughness). Pass: residual rms at most 0.2 nat and maximum at most 0.5 nat along every direction, and no extra local
@@ -498,7 +498,7 @@ Checks that need real data first verify `$ZEEMAP_DATA/MANIFEST.sha256`; a checks
 - What: V15a tests the computation: a 68 % interval contains the truth about 68 % of the time when the data come from
   the model that is fitted. V15b measures what happens when they do not: the data come from another library version.
   Only a passed V15b makes intervals "calibrated" (UNC-4, decision #24).
-- How (V15a): at the best mode of the star being calibrated (RE J0317-853 for the first release), 100 data sets made by `inject`, with noise drawn from the full likelihood's
+- How (V15a): at the best mode of the star being calibrated 100 data sets made by `inject`, with noise drawn from the full likelihood's
   noise model including the discrepancy term, with the frozen kernel of the star's fit; the injections are fitted
   with that kernel too (no kernel fit per injection). Each is fitted by a local search from the truth plus one MCMC ensemble
   run to at least 50 autocorrelation times (one ensemble, not four, to keep the cost to days; it must pass the V14
@@ -548,7 +548,7 @@ Checks that need real data first verify `$ZEEMAP_DATA/MANIFEST.sha256`; a checks
 - What: at the default budget the search finds the best mode, and its own statistics say so honestly.
 - Items:
   - V17a: planted problem (built in task T3.5): synthetic data from a geometry whose best mode is reached by 0.5-2 % of
-    random starts (measured with 500 starts; the real RE J0317-853 rate was about 1 %), with a second mode at least 20
+    random starts (measured with 500 starts; comparable to rates seen on real data), with a second mode at least 20
     nats worse. Run `fit` with 30 seeds. Success = the mode table contains the planted best mode (same fingerprint)
     within the value tolerance of DESIGN.md section 3 of its reference value (the best of 8 polishes started from the
     truth at 20 000 patches). Pass: at least 28 of 30 runs succeed. The default budget is set so that a run succeeds
@@ -556,7 +556,7 @@ Checks that need real data first verify `$ZEEMAP_DATA/MANIFEST.sha256`; a checks
     80 % of the time passes with probability 0.04.
   - V17b: the per-start hit rate measured over all 30 runs predicts the run success rate: the observed number of
     successes lies in its 95 % predictive interval.
-  - V17c: RE J0317-853: the run reaches within 5 nats of the best mode found in the research, after polishing at 20 000
+  - V17c: a real high-field star: the run reaches within 5 nats of the best mode found in the research, after polishing at 20 000
     patches with the same likelihood settings, in either inclination branch.
   - V17d: budget doubling: twice the starts with a new seed finds no mode better than the best by more than the value
     tolerance, and the same modes within the band.
@@ -568,7 +568,7 @@ Checks that need real data first verify `$ZEEMAP_DATA/MANIFEST.sha256`; a checks
   - V18a: synthetic data made with the synthetic library and fitted with variant b (section 4): over 20 injections, the
     mean measured shift equals the shift found by fitting noise-free data, within 3 standard errors; a swap that moves
     the fit to another mode is reported as "mode change";
-  - V18b: the swaps of SYS-1 on one RE J0317-853 mode, twice with different seeds: the shifts of the derived quantities
+  - V18b: the swaps of SYS-1 on one mode of a real high-field star, twice with different seeds: the shifts of the derived quantities
     agree within 1 statistical sigma, or within the spread of the 4 swap starts if that is larger; raw angles are
     reported, not gated; the jackknife sigma is written;
   - V18c: a recorded fit, rerun from its run directory (the configuration, inputs and seed in its `run.json`), gives

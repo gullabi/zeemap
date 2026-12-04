@@ -473,7 +473,9 @@ Checks that need real data first verify `$ZEEMAP_DATA/MANIFEST.sha256`; a checks
     than 5 % over the last quarter of the chain (per quantity: the same with the quantity's own autocorrelation time,
     the longest over the ensembles); a budget so short that the burn-in covers the whole chain fails it with every
     quantity flagged and no interval reported (the flags use the last step), and a budget that allows no step after
-    placing the walkers gives the mode no MCMC and the reason, as in V14a (issue #13);
+    placing the walkers gives the mode no MCMC and the reason, as in V14a (issue #13); when the chain is shorter
+    than 50 tau, report.txt and the log print its tau as a lower estimate (a short chain underestimates tau: on the
+    dqo fits of issue #9 it read steps / 13 whatever the sampler did);
   - V14c: rank-normalised split R-hat below 1.01 across the ensembles (one chain per ensemble, split in halves), for
     every parameter and derived quantity (walkers of one ensemble are not independent, so R-hat is never computed
     between them);

@@ -465,7 +465,8 @@ Checks that need real data first verify `$ZEEMAP_DATA/MANIFEST.sha256`; a checks
 - What: the tool refuses or flags results whose MCMC did not converge, and hands better points back to the search.
 - Rules, applied in every fit:
   - V14a: per mode, at least 4 ensembles started independently (own seeds, starting points spread over at least 3
-    times the Gauss-Newton widths); the first 5 autocorrelation times discarded as burn-in;
+    times the Gauss-Newton widths); the first 5 autocorrelation times discarded as burn-in; a mode where no walker can
+    start (outside the prior) is reported without MCMC and with the reason, and the fit goes on (UNC-1, issue #3);
   - V14b: chain length at least 50 times the longest integrated autocorrelation time, and that time changes by less
     than 5 % over the last quarter of the chain (per quantity: the same with the quantity's own autocorrelation time,
     the longest over the ensembles);

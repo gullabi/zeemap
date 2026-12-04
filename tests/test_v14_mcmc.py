@@ -297,6 +297,40 @@ def test_v14a_prior_draws_match_density():
         assert U.log_prior(q, cfg, z) == -np.inf
 
 
+def test_v14a_mode_outside_the_prior_gets_no_mcmc_and_a_reason():
+    """Issue #3: a mode the search polished outside the start distribution [search.starts] (the prior, DESIGN.md
+    section 4, step 0) has zero prior density there. Just outside the edge the walkers still start on the prior's
+    side and the MCMC runs; too far outside none can start: run_mcmc raises NoStart naming the part of the prior the
+    mode lies outside, and uncertainty_for_modes keeps going: that mode gets no MCMC result and the reason, the other
+    modes are sampled."""
+    p = FieldToy()
+    cfg = _cfg()
+    x = np.zeros(14)
+    x[0:3] = [300.0, 0.0, 0.0]
+    x[4:7] = [0.0, 0.0, 1.0]
+    x[7:10] = [10.0, 0.0, 0.0]
+    x[13] = 0.5
+    assert U.prior_violation(p, cfg, x) == ""
+    y = x.copy()
+    y[10:13] = [0.263, 0.0, 0.0]
+    assert U.prior_violation(p, cfg, y) == "|c| = 0.263 outside c = 0.25"
+    y[0:3] = [700.0, 0.0, 0.0]
+    assert U.prior_violation(p, cfg, y) == "|md| = 700 outside md = [200.0, 600.0]; |c| = 0.263 outside c = 0.25"
+    edge = Gauss(m=[0.0, 0.0], cov=np.eye(2))
+    edge.lo = np.array([0.0, -50.0])
+    r = U.run_mcmc(edge, S.Mode(np.array([-0.05, 0.0]), 0.00125, None, 1), _cfg(4000), seed=1, handback=False)
+    assert r.nevals > 0 and np.all(r.kept()[:, 0] >= 0.0)  # just outside: sampled on the prior's side
+    with pytest.raises(U.NoStart, match=r"^mode outside the prior \[search.starts\]: p0 = -3 outside \[lo, hi\]"):
+        U.run_mcmc(edge, S.Mode(np.array([-3.0, 0.0]), 4.5, None, 1), _cfg(4000), seed=1, handback=False)
+    g = Gauss()
+    out = U.uncertainty_for_modes(g, [S.Mode(np.array([60.0, 0.0, 0.0]), 5.0, None, 1),
+                                      S.Mode(g.m.copy(), 0.0, None, 1)], _cfg(4000), seed=1, handback=False)
+    assert out.results[0] is not None and out.results[0].nevals > 0 and out.no_mcmc[0] is None
+    assert out.results[1] is None and out.no_mcmc[1] == "mode outside the prior [search.starts]: p0 = 60 outside [lo, hi] = [-50, 50]"
+    d = out.to_dict()["modes"][1]
+    assert d["no_mcmc"] == out.no_mcmc[1] and "quantities" not in d
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # V14b: chain length and autocorrelation time
 

@@ -592,6 +592,30 @@ def test_v7f_fit_with_mcmc_writes_every_output(env, tmp_path):
 
 
 @pytest.mark.slow  # an end-to-end fit (tools/check.sh 1 --fast leaves it out)
+def test_v7f_mode_outside_the_prior_keeps_the_fit(env, tmp_path):
+    """Issue #3: starts drawn from md in [200, 300] MG (the prior) polish to the 400 MG truth inside the bounds
+    [150, 600]. --mcmc used to abort the whole fit there; now the fit finishes and the mode is listed without MCMC,
+    with the reason, in intervals.json and report.txt."""
+    root, _ = env
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("ZEEMAP_DATA", str(root))
+        cfg_path = tmp_path / "narrow.toml"
+        cfg_path.write_text(config_text("inj", phases=(0.0,)).replace("md = [200.0, 600.0]", "md = [200.0, 300.0]"))
+        out = tmp_path / "narrow"
+        assert cli.main(["fit", str(cfg_path), "-o", str(out), "--seed", "2", "--starts", "3", "--mcmc-modes", "1",
+                         "--mcmc-evals", "2000", "--no-systematics"]) == 0
+    modes = json.loads((out / "modes.json").read_text())["modes"]
+    assert abs(np.linalg.norm(modes[0]["parameters"]["md"]) - 400.0) < 20.0
+    iv = json.loads((out / "intervals.json").read_text())
+    assert iv["modes"] == [] and iv["modes_without_mcmc"] == list(range(1, len(modes) + 1))
+    assert iv["no_mcmc"][0]["mode"] == 1 and iv["no_mcmc"][0]["reason"].startswith(
+        "mode outside the prior [search.starts]: |md| = 4")
+    assert iv["no_mcmc"][0]["reason"].endswith("outside md = [200.0, 300.0]")
+    text = (out / "report.txt").read_text()
+    assert "  no MCMC, mode 1: mode outside the prior [search.starts]: |md| = 4" in text
+
+
+@pytest.mark.slow  # an end-to-end fit (tools/check.sh 1 --fast leaves it out)
 def test_v7g_rerun_clears_stale_outputs_and_a_profile_failure_keeps_the_run(env, tmp_path, monkeypatch):
     """ENG-7: two fits into the same `-o` with different settings. Run 1 (no MCMC, a
     profile) writes profiles.json; files an earlier run with more modes, MCMC and systematics would have left are

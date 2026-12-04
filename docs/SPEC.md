@@ -312,7 +312,9 @@ mode, within the value tolerance of DESIGN.md section 3 of its reference value.
 - **UNC-1** When the MCMC runs (`--mcmc`, or an MCMC budget `--mcmc-modes` / `--mcmc-evals`; decision #42), zeemap
   MUST give, for each mode it samples, 68 % and 95 % intervals for every free parameter and every derived quantity
   (FORMATS.md section 7), from the MCMC inside the mode. They MUST be labelled "per mode: conditional on this basin".
-  (G2) Checked by: V5, V15, V16.
+  A mode where no walker can start (it lies outside the prior, DESIGN.md section 4, step 0: the search polishes within
+  `[parameters]`, the prior is `[search.starts]`) gets no intervals; the fit MUST still finish, sample the other modes
+  and say in intervals.json and report.txt why that mode has none (issue #3). (G2) Checked by: V5, V14, V15, V16.
 - **UNC-2** MUST NOT report intervals for quantities whose chains fail the V14 rules; such a quantity is flagged
   "not converged". The rules are applied to each quantity on its own (its R-hat, bulk and tail ESS, and chain length
   and stability against its own autocorrelation time), together with the run's drift and stuck-walker rules; the

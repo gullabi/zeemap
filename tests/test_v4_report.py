@@ -176,5 +176,7 @@ def test_v4g_tau_of_a_chain_shorter_than_tau_factor_x_tau_is_a_lower_estimate():
     iv["modes"][0]["failed_rules"] = ["V14b_length"]
     text = report_text(_modes(), STATS, 10.0, 1, 1, "full", iv, 5.0, None)
     assert "    tau 12.0, a lower estimate (chain shorter than tau_factor x tau; a short chain underestimates tau)" in text
+    iv["modes"][0]["convergence"]["tau"] = None  # burn-in over the whole chain (#13): no estimate at all
+    assert "    tau n/a, ESS bulk min" in report_text(_modes(), STATS, 10.0, 1, 1, "full", iv, 5.0, None)
     iv = _intervals(converged=False)
     assert "    tau 12.0 (needed: chain >= tau_factor x tau)" in report_text(_modes(), STATS, 10.0, 1, 1, "full", iv, 5.0, None)

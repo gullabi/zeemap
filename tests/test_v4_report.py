@@ -167,3 +167,16 @@ def test_v4f_per_quantity_intervals_and_orientation_nuisance():
     assert "orientation not determined by one phase: u, incl_deg" in text
     assert [h for h, _, _ in ERRBAR_COLUMNS] == ["incl deg", "|dipole| MG", "beta deg", "|c|", "c along axis",
                                                  "B50 ph0 MG", "teff K"]
+
+
+def test_v4g_tau_of_a_chain_shorter_than_tau_factor_x_tau_is_a_lower_estimate():
+    """V14b: when the chain fails V14b_length, its tau is a short-chain estimate, which runs low (it was tau = steps /
+    13 whatever the sampler did on the dqo fits of issue #9), so the report does not print it as a measured value."""
+    iv = _intervals(converged=False)
+    iv["modes"][0]["failed_rules"] = ["V14b_length"]
+    text = report_text(_modes(), STATS, 10.0, 1, 1, "full", iv, 5.0, None)
+    assert "    tau 12.0, a lower estimate (chain shorter than tau_factor x tau; a short chain underestimates tau)" in text
+    iv["modes"][0]["convergence"]["tau"] = None  # burn-in over the whole chain (#13): no estimate at all
+    assert "    tau n/a, ESS bulk min" in report_text(_modes(), STATS, 10.0, 1, 1, "full", iv, 5.0, None)
+    iv = _intervals(converged=False)
+    assert "    tau 12.0 (needed: chain >= tau_factor x tau)" in report_text(_modes(), STATS, 10.0, 1, 1, "full", iv, 5.0, None)

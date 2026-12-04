@@ -261,6 +261,8 @@ def _uncertainty(problem, cfg: dict, res, args, key: str) -> tuple:
             n_ok = sum(1 for q in r.intervals.values() if q.get("median") is not None)
             verdict += f"; {n_ok} of {len(r.intervals)} quantities pass on their own"
         tau = f"{rep.tau:.1f}" if math.isfinite(rep.tau) else "n/a"
+        if "V14b_length" in rep.failed and math.isfinite(rep.tau):  # a short chain underestimates tau (issue #9)
+            tau += " (a lower estimate: chain shorter than tau_factor x tau)"
         _say(f"mcmc: mode {k + 1}: {r.samples.shape[0]} ensembles x {r.nwalkers} walkers, {r.nevals} evaluations, "
              f"tau_max {tau}, {verdict}; {len(ur.handbacks[0])} hand-back(s)")
         entries.append((ur.modes[0], r, ur.handbacks[0]))

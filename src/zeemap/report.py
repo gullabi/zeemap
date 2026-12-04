@@ -384,7 +384,10 @@ def errorbar_text(intervals: dict) -> list[str]:
         rh = _finite_vals(c.get("rhat", {}))
         acc = c.get("acceptance") or []
         L.append(f"  mode {kid}: {verdict}")
-        L.append(f"    tau {tau} (needed: chain >= tau_factor x tau), ESS bulk min "
+        short = "V14b_length" in (e["failed_rules"] or [])  # a short chain underestimates tau (issue #9)
+        tau += "" if short and tau == "n/a" else (", a lower estimate (chain shorter than tau_factor x tau; a short chain underestimates tau)" if short
+                else " (needed: chain >= tau_factor x tau)")
+        L.append(f"    tau {tau}, ESS bulk min "
                  f"{'n/a' if not ess else f'{min(ess):.0f}'}, R-hat max {'n/a' if not rh else f'{max(rh):.3f}'}, "
                  f"acceptance {'n/a' if not acc else f'{min(acc):.2f}-{max(acc):.2f}'}; {c['ensembles']} ensembles x "
                  f"{c['nwalkers']} walkers x {c['steps']} steps (burn {c['burn']}), {c['nevals']} evaluations "

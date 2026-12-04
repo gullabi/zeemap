@@ -16,6 +16,9 @@ or output formats).
 - A resume no longer reuses a systematics refit of an alternative library whose files changed: the checkpoint key now
   reads the bytes of each `systematics.library_alternatives` entry resolved against `$ZEEMAP_DATA` (it looked in the
   current directory).
+- `fit --mcmc-evals` with a budget shorter than the burn-in no longer stops the fit with an `IndexError`: the mode is
+  reported "not converged" with every quantity flagged (#13). A budget that allows no step after placing the walkers
+  gives that mode no MCMC and the reason (`no_mcmc`), and the fit goes on (it stopped with a `RuntimeError`).
 
 ## 0.1.0 - 2026-11-08
 

@@ -471,7 +471,9 @@ Checks that need real data first verify `$ZEEMAP_DATA/MANIFEST.sha256`; a checks
     start (outside the prior) is reported without MCMC and with the reason, and the fit goes on (UNC-1, issue #3);
   - V14b: chain length at least 50 times the longest integrated autocorrelation time, and that time changes by less
     than 5 % over the last quarter of the chain (per quantity: the same with the quantity's own autocorrelation time,
-    the longest over the ensembles);
+    the longest over the ensembles); a budget so short that the burn-in covers the whole chain fails it with every
+    quantity flagged and no interval reported (the flags use the last step), and a budget that allows no step after
+    placing the walkers gives the mode no MCMC and the reason, as in V14a (issue #13);
   - V14c: rank-normalised split R-hat below 1.01 across the ensembles (one chain per ensemble, split in halves), for
     every parameter and derived quantity (walkers of one ensemble are not independent, so R-hat is never computed
     between them);

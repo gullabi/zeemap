@@ -1017,14 +1017,15 @@ def run_mcmc(problem, mode, cfg: dict, seed: int, log: Callable[[str], None] | N
             break
 
     if steps == 0:
-        raise RuntimeError(f"run_mcmc: max_evals = {max_evals} allows no step of {E} x {nwalkers} walkers")
+        raise NoStart(f"the MCMC budget max_evals = {max_evals} allows no step of {E} x {nwalkers} walkers after "
+                      "placing them (issue #13)")
     cz, chain, nll = chains()
     acc = [e.acceptance for e in ens]
 
     # final check including derived quantities (thinned by tau / 4 steps to bound their cost)
     has_derived = getattr(problem, "derived", None) is not None or getattr(problem, "derived_batch", None) is not None
     if has_derived:
-        b = report.burn
+        b = min(report.burn, chain.shape[1] - 1)  # burn-in over the whole chain: the last step, as compute_intervals
         thin = max(1, int(report.tau / 4)) if math.isfinite(report.tau) else 1
         q = _quantities(problem, lpf, chain[:, b:], names, with_derived=True, thin=thin)
         ct, nt = for_tau(cz[:, b::thin], chain[:, b::thin])

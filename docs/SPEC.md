@@ -426,7 +426,9 @@ mode, within the value tolerance of DESIGN.md section 3 of its reference value.
   stage reads, so a change of a later stage's settings (the MCMC budget) does not rerun the others. A resume MUST
   refuse, with a one-line message and exit status 2, a run whose library, data, model, parameters, objective or
   search settings, library or data file contents, zeemap version, seed or number of starts differ from the
-  checkpointed search's. (G1) Checked by: V7.
+  checkpointed search's. Paths are compared as `run.json` writes them (`$ZEEMAP_DATA/...` under the data root, else
+  relative to the configuration's directory), so a moved or copied data root with the same files MUST resume
+  (issue #2). (G1) Checked by: V7.
 
 ## 7. Constraints
 

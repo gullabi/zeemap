@@ -144,7 +144,9 @@ writes neither key.
 `fit --from`: `search.pkl` (the search's state after its last finished round, replaced each round, with a hash per
 guarded configuration section and its files, and of the code version), `table-<key>.pkl`, `mcmc-<key>.pkl` (one per
 mode), `profiles-<key>.pkl` (the walks, without the MCMC intervals) and `sys-<key>.pkl` (one per mode and swap);
-`<key>` hashes what the stage reads (cli.py). A resumed run's `run.json` has `resumed`: `from` (the directory read,
+`<key>` hashes what the stage reads (cli.py; for `sys-`, also the bytes of each `systematics.library_alternatives`
+library), with paths as `run.json` writes them (`$ZEEMAP_DATA/...` under the data root, else relative to the
+configuration's directory), so the keys do not change when the data root moves. A resumed run's `run.json` has `resumed`: `from` (the directory read,
 relative to the output directory), `search` (true when the search was resumed; then `ms_per_eval_per_worker` and
 `n_invalid_main_process` in `diagnostics.json` are null, since they would cover only the resumed part) and
 `checkpoints` (the names of the files taken). They are internal to zeemap

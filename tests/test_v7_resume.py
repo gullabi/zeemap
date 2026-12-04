@@ -8,7 +8,8 @@ from them. On the small synthetic problem of tests/test_v6_determinism.py (fitte
 - `--from` a search-only run (`--no-mcmc --no-systematics`) with the MCMC and the systematics on does not search again
   or walk the profiles again, and gives the same outputs;
 - a resume with a changed data path, or with changed bytes of a data file at the same path, stops with a one-line
-  message naming `data` and exit status 2;
+  message naming `data` and exit status 2; `--from` with $ZEEMAP_DATA pointing at a byte-identical copy of the data
+  root resumes and gives the same outputs (issue #2: the guard compares paths as written relative to $ZEEMAP_DATA);
 - `run_search` resumed from each state it saved (round 0, the kernel stage with the full likelihood, a restart round
   that met the stop rule with `rounds_max` = 3) gives the uninterrupted search's result;
 - a checkpoint that names a global outside zeemap's classes and numpy's arrays (here os.system) is refused when it is
@@ -130,6 +131,52 @@ def test_v7k_resume_refuses_changed_data(runs, capsys):
         err = capsys.readouterr().err.strip().splitlines()
         assert len(err) == 2 and "cannot resume" in err[1] and "data" in err[1], err  # err[0]: the problem line
         assert not (tmp / "refused" / "modes.json").exists()
+
+
+@pytest.mark.slow  # needs the search-only run of the fixture
+def test_v7k_from_resumes_when_the_data_root_moves(runs, data_root, tmp_path, monkeypatch, capsys):  # noqa: F811
+    tmp, cfg = runs
+    import shutil
+
+    moved = tmp_path / "moved"
+    shutil.copytree(data_root, moved, symlinks=True)
+    monkeypatch.setenv("ZEEMAP_DATA", str(moved))
+    capsys.readouterr()
+    assert _fit(cfg, tmp_path / "later", *LATER, "--from", str(tmp / "search")) == 0
+    err = capsys.readouterr().err
+    assert "starts drawn" not in err and "resumed after round 1" in err
+    _same(tmp / "whole", tmp_path / "later")
+    # from the whole run every later stage comes from its checkpoint too (their keys hold no absolute data paths)
+    assert _fit(cfg, tmp_path / "again", *LATER, "--from", str(tmp / "whole")) == 0
+    assert {"search", "table", "mcmc", "profiles", "sys"} <= set(_used(tmp_path / "again"))
+    _same(tmp / "whole", tmp_path / "again")
+
+
+@pytest.mark.slow  # a fit with one library swap, resumed after the alternative library changed
+def test_v7k_resume_refits_a_changed_alternative_library(data_root, synth_lib_b, tmp_path, monkeypatch):  # noqa: F811
+    """The sys checkpoint key holds the bytes of each systematics.library_alternatives entry, resolved against
+    $ZEEMAP_DATA as the swap resolves it: replacing the alternative library refits library_1 instead of taking the
+    refit of the old library from its checkpoint (review of PR #12)."""
+    import shutil
+
+    root = tmp_path / "root"
+    shutil.copytree(data_root, root, symlinks=True)
+    os.symlink(root / "synth", root / "alt", target_is_directory=True)
+    monkeypatch.setenv("ZEEMAP_DATA", str(root))
+    cfg = tmp_path / "fit.toml"
+    cfg.write_text(config_text("inj", md=300.0 * np.array([0.0, 0.0, 1.0]), u=0.7,
+                               extra=UNC + '[systematics]\nlibrary_alternatives = ["alt"]\n'))
+    sys_args = ["--no-mcmc", "--systematics", "--sys-modes", "1"]
+    assert _fit(cfg, tmp_path / "a", *sys_args) == 0
+    n_sys = len(json.loads((tmp_path / "a" / "systematics.json").read_text())["modes"][0]["swaps"])
+    assert _fit(cfg, tmp_path / "same", *sys_args, "--from", str(tmp_path / "a")) == 0
+    assert _used(tmp_path / "same").count("sys") == n_sys
+    os.remove(root / "alt")
+    os.symlink(synth_lib_b, root / "alt", target_is_directory=True)
+    assert _fit(cfg, tmp_path / "b", *sys_args, "--from", str(tmp_path / "a")) == 0
+    lib1 = [json.loads((tmp_path / r / "systematics.json").read_text())["modes"][0]["swaps"]["library_1"]["neg_log_l"]
+            for r in ("a", "b")]
+    assert lib1[0] < 1e-4 < lib1[1]  # library_1 refitted on variant b (a: the injection's own library, -ln L ~ 0)
 
 
 def test_v7k_checkpoint_naming_other_code_is_refused(tmp_path):

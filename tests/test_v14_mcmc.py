@@ -411,6 +411,17 @@ def test_v14b_too_short_chain_reports_every_quantity():
     assert all(math.isinf(v) for v in rep.tau_quantity.values())
 
 
+def test_v14b_budget_shorter_than_the_burn_in():
+    """V14b: a budget of a few steps, so that the burn-in covers the whole chain, reports the mode "not converged" with
+    every quantity flagged and gives intervals from the last step (issue #13: IndexError in the derived check)."""
+    p = GaussDerived()
+    r = U.run_mcmc(p, S.Mode(p.m.copy(), 0.0, None, 1), _cfg(300), seed=1, handback=False)
+    assert r.report.burn >= r.samples.shape[1]
+    assert r.converged is False
+    assert {"s", "v[0]", "v[1]"} <= set(r.report.quantity_failed)
+    U.compute_intervals(p, _cfg(300), r)
+
+
 def test_v14c_gaussian_run_rhat(gauss_run):
     _, r = gauss_run
     assert all(v < 1.01 for v in r.report.rhat.values())

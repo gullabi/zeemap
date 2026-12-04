@@ -247,8 +247,14 @@ def _uncertainty(problem, cfg: dict, res, args, key: str) -> tuple:
                 finished(k, _mcmc_task(tasks[k]))
 
     entries = []  # (mode, McmcResult | None, hand-backs)
+    no_mcmc = {}  # id(mode) -> why it has no MCMC result (uncertainty.NoStart)
     for k, ur in enumerate(urs):
         r = ur.results[0]
+        if r is None:
+            no_mcmc[id(ur.modes[0])] = ur.no_mcmc[0]
+            _say(f"mcmc: mode {k + 1}: no MCMC: {ur.no_mcmc[0]}")
+            entries.append((ur.modes[0], None, ur.handbacks[0]))
+            continue
         rep = r.report
         verdict = "converged" if r.converged else f"not converged ({', '.join(rep.failed) or 'budget'})"
         if not r.converged:  # UNC-2 per quantity (decision #17)
@@ -285,6 +291,8 @@ def _uncertainty(problem, cfg: dict, res, args, key: str) -> tuple:
     out.update({"label": PER_MODE_LABEL,
                 "patches": int(uproblem.surface.n), "modes_without_mcmc": [k + 1 for k, e in enumerate(entries)
                                                                           if e[1] is None],
+                "no_mcmc": [{"mode": k + 1, "reason": no_mcmc[id(e[0])]} for k, e in enumerate(entries)
+                            if id(e[0]) in no_mcmc],
                 "processes": w, "notes": notes, "_meta": {"wall_time_s": wall}})  # wall time: FORMATS.md section 6
     return uproblem, out, {kid: e[1] for kid, e in done}, wall
 

@@ -48,7 +48,7 @@ Steps:
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable
 
 import emcee
@@ -183,6 +183,31 @@ def log_prior(problem, cfg: dict, x: np.ndarray) -> float | np.ndarray:
     spec = _prior_spec(problem, cfg)
     lp = _cut(problem, spec, X, _log_density(spec, X))
     return float(lp[0]) if one else lp
+
+
+def prior_violation(problem, cfg: dict, x: np.ndarray) -> str:
+    """Why the prior density of `log_prior` is 0 at the full vector x: the parts of [search.starts] (or of [lo, hi]
+    for a uniform parameter) that x lies outside, the prior cut, `accept_start`; "" when the density is positive."""
+    spec = _prior_spec(problem, cfg)
+    X = np.asarray(x, dtype=float)[None]
+    why = []
+    for g, idx in spec.groups.items():
+        if np.isfinite(_log_density(replace(spec, groups={g: idx}, uniform=[]), X)[0]):
+            continue
+        key = "mo" if g == "bo" else g
+        v = float(_norm(X, idx)[0])
+        why.append(f"|{g}| = {v:.4g} outside {key} = {spec.st.get(key)}")
+    for i in spec.uniform:
+        if not spec.lo[i] <= X[0, i] <= spec.hi[i]:
+            why.append(f"{problem.names[i]} = {X[0, i]:.4g} outside [lo, hi] = [{spec.lo[i]:.4g}, {spec.hi[i]:.4g}]")
+    of = getattr(problem, "outside_fraction", None)
+    if of is not None and float(np.max(np.atleast_1d(of(X[0])))) > spec.outside_max:
+        why.append(f"area fraction outside the library {float(np.max(np.atleast_1d(of(X[0])))):.3g} above "
+                   f"outside_max = {spec.outside_max:g}")
+    acc = getattr(problem, "accept_start", None)
+    if acc is not None and not acc(X[0]):
+        why.append("rejected by the problem's accept_start")
+    return "; ".join(why)
 
 
 def _unit(rng: np.random.Generator, n: int) -> np.ndarray:
@@ -687,6 +712,10 @@ def pool_width(problem, cfg: dict) -> int:
     return -(-E * _nwalkers(make_chart(problem, cfg).dim) // 2 // COST_CHUNK)
 
 
+class NoStart(RuntimeError):
+    """No walker could be placed near the mode (`run_mcmc`): `uncertainty_for_modes` gives the mode no MCMC result."""
+
+
 def _initial_walkers(lpf: _LogProb, z0: np.ndarray, cov: np.ndarray, nwalkers: int, rng: np.random.Generator,
                      widths_cap: np.ndarray) -> tuple[np.ndarray, float, np.ndarray]:
     """mode + spread x L z in the sampling coordinates (cov: their Gauss-Newton covariance, each width capped at
@@ -709,7 +738,8 @@ def _initial_walkers(lpf: _LogProb, z0: np.ndarray, cov: np.ndarray, nwalkers: i
         P[bad] = z0 + spread * rng.standard_normal((bad.size, z0.size)) @ L.T
         vals[bad] = lpf(P[bad])
         ok[bad] = np.isfinite(vals[bad, 0])
-    raise RuntimeError("run_mcmc: could not place the walkers at valid points near the mode")
+    raise NoStart("could not place the walkers at valid points near the mode (zero prior density or an invalid "
+                  "model at every draw)")
 
 
 class _Ensemble:
@@ -914,6 +944,10 @@ def run_mcmc(problem, mode, cfg: dict, seed: int, log: Callable[[str], None] | N
     if note:
         say("mcmc: " + note)
     x_mode = np.asarray(mode.x, dtype=float)
+    # the search polishes within [lo, hi], the prior is the start distribution: a mode can lie where the prior is 0
+    why = prior_violation(problem, cfg, x_mode)
+    if why:
+        raise NoStart("mode outside the prior [search.starts]: " + why)
     idx = _free_idx(problem)
     names = [problem.names[i] for i in idx]
     ch = make_chart(problem, cfg, chart)
@@ -1069,16 +1103,17 @@ def _handback_candidates(problem, res: McmcResult, cfg: dict, value_tol: float, 
 @dataclass
 class UncertaintyResult:
     modes: list  # the mode table after hand-backs, best first
-    results: list[McmcResult]  # final MCMC result per mode, same order as `modes`
+    results: list[McmcResult | None]  # final MCMC result per mode, same order as `modes`; None: see no_mcmc
     handbacks: list[list[dict]]  # per mode: the hand-backs made
     nevals: int
     calibration: str  # "uncalibrated" or the configured calibration (UNC-4)
+    no_mcmc: list[str | None] | None = None  # per mode: why it has no MCMC result (NoStart), else None
 
     def to_dict(self) -> dict:
         """intervals.json (FORMATS.md section 6)."""
         out = []
         for k, (m, r, hb) in enumerate(zip(self.modes, self.results, self.handbacks)):
-            d = r.to_dict()
+            d = {"neg_log_l": float(m.f), "no_mcmc": self.no_mcmc[k]} if r is None else r.to_dict()
             d.update({"mode": k, "handbacks": hb})
             out.append(d)
         return {"calibration": self.calibration, "label": PER_MODE_LABEL, "nevals": int(self.nevals),
@@ -1098,14 +1133,20 @@ def uncertainty_for_modes(problem, modes: list, cfg: dict, seed: int, *, value_t
     the search loop that consumes this table.
     """
     say = log or (lambda _m: None)
-    results, hbs = [], []
+    results, hbs, why = [], [], []
     nevals = 0
     for k, mode in enumerate(modes):
         hb: list[dict] = []
         attempt = 0
+        w = None
         while True:
             s = int(np.random.SeedSequence([int(seed), k, attempt]).generate_state(1)[0])
-            r = run_mcmc(problem, mode, cfg, s, log, value_tol=value_tol, **kw)
+            try:
+                r = run_mcmc(problem, mode, cfg, s, log, value_tol=value_tol, **kw)
+            except NoStart as e:  # the fit and the other modes are kept (issue #3)
+                r, w = None, str(e)
+                say(f"mcmc: mode {k}: no MCMC: {w}")
+                break
             nevals += r.nevals
             if not r.better_points or len(hb) >= max_handbacks:
                 if r.better_points:
@@ -1133,10 +1174,12 @@ def uncertainty_for_modes(problem, modes: list, cfg: dict, seed: int, *, value_t
             attempt += 1
         results.append(r)
         hbs.append(hb)
+        why.append(w)
     order = sorted(range(len(modes)), key=lambda i: (modes[i].f, i))
     cal = str(_unc_cfg(cfg).get("calibration", "") or "")
     return UncertaintyResult([modes[i] for i in order], [results[i] for i in order], [hbs[i] for i in order], nevals,
-                             "uncalibrated" if not cal else f"calibration run named: {cal} (not verified here)")
+                             "uncalibrated" if not cal else f"calibration run named: {cal} (not verified here)",
+                             [why[i] for i in order])
 
 
 # ---------------------------------------------------------------------------------------------------------------------

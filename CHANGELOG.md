@@ -7,6 +7,9 @@ or output formats).
 ## Unreleased
 
 - Releases are tagged and published by CI when a new version reaches `main` (CONTRIBUTING.md, "Releasing").
+- `fit --mcmc` no longer aborts when a mode lies outside the prior `[search.starts]` (or no walker can start near it):
+  that mode gets no MCMC, the reason goes to `intervals.json` (`no_mcmc`) and `report.txt`, and the other modes are
+  sampled (#3).
 
 ## 0.1.0 - 2026-11-08
 

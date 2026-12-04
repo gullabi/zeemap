@@ -341,7 +341,9 @@ multimodal problems.
    uniform in b_q, in the direction of a_q, in c and in u (|u| in [0.03, 1]: the start range and its mirror image);
    a_q's length has a Gaussian penalty on ln |a_q| with width 0.1; the prior cut of section 3, and any data-informed
    rule that is configured, set the density to 0 where they fail. V13 checks that the sampler returns exactly this
-   when the data are switched off. `[NEEDS DECISION D8]`: whether other priors are allowed.
+   when the data are switched off. The search polishes within `[parameters]`, so a mode can lie where this density
+   is 0; such a mode gets no MCMC, and the reason (the parts of the prior it lies outside) goes to intervals.json
+   (`no_mcmc`) and report.txt (UNC-1). `[NEEDS DECISION D8]`: whether other priors are allowed.
 1. **Sampling coordinates.** When the field is in vectors with m_d free, the sampler works in the observer frame of
    the first phase. Its coordinates are |m_d|; cos beta, beta being the angle between m_d and the line of sight; the
    azimuth of m_d about the line of sight; u; the other vectors' components in that frame; and the scalars. The

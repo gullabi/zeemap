@@ -8,7 +8,7 @@
   library's (B, cos psi) nodes, from forward.node_weights (the bilinear shares of the lookup); one row per node.
 - `run.json`, `modes.json`, `diagnostics.json`, `report.txt`: see `write_fit`.
 - with error bars (`fit` without `--no-mcmc`): `intervals.json` (uncertainty.UncertaintyResult.to_dict with 1-based
-  mode ids matching modes.json, plus label, patches, modes_without_mcmc, processes, notes, `_meta.wall_time_s`) and
+  mode ids matching modes.json, plus label, patches, modes_without_mcmc, no_mcmc, processes, notes, `_meta.wall_time_s`) and
   `samples/mode<k>.npz` (McmcResult.save_npz: the whole chain incl. burn-in, -ln L per sample, names, burn). report.txt
   then has a second table: per mode the 68 % intervals "median +a -b" of incl, |dipole|, |c|, B50 at the first phase
   and teff (plus beta and the offset along the dipole axis), the labels of UNC-1 and UNC-4, the convergence summary,
@@ -358,9 +358,12 @@ def errorbar_text(intervals: dict) -> list[str]:
         if any((q.get(key) or {}).get("jackknife_sigma") is not None for _, key, _ in ERRBAR_COLUMNS):
             L.append(f"{'jk':>4}  " + "  ".join(f"{jk_text(q.get(key), fmt):<{w}}"
                                                for (_, key, fmt), w in zip(ERRBAR_COLUMNS, widths)))
-    if intervals.get("modes_without_mcmc"):
-        L.append(f"  no MCMC (--mcmc-modes / uncertainty.modes_max): mode(s) "
-                 f"{', '.join(str(k) for k in intervals['modes_without_mcmc'])}")
+    why = {e["mode"]: e["reason"] for e in intervals.get("no_mcmc", [])}
+    rest = [k for k in intervals.get("modes_without_mcmc", []) if k not in why]
+    if rest:
+        L.append(f"  no MCMC (--mcmc-modes / uncertainty.modes_max): mode(s) {', '.join(str(k) for k in rest)}")
+    for k, w in why.items():
+        L.append(f"  no MCMC, mode {k}: {w}")
     L.append("  flags: L = touches a range limit (REP-3), U = not constrained by the data (REP-4), 0 = u reached 0")
     if any(e.get("jackknife_sigma") is not None for m in intervals["modes"] for e in m["quantities"].values()):
         L.append("  jk = jackknife sigma over the leave-one-phase-out refits (UNC-7); not part of the intervals")

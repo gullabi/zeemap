@@ -1017,7 +1017,8 @@ def run_mcmc(problem, mode, cfg: dict, seed: int, log: Callable[[str], None] | N
             break
 
     if steps == 0:
-        raise RuntimeError(f"run_mcmc: max_evals = {max_evals} allows no step of {E} x {nwalkers} walkers")
+        raise NoStart(f"the MCMC budget max_evals = {max_evals} allows no step of {E} x {nwalkers} walkers after "
+                      "placing them (issue #13)")
     cz, chain, nll = chains()
     acc = [e.acceptance for e in ens]
 

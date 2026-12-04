@@ -306,12 +306,14 @@ def _systematics(table_problem, cfg: dict, res, unc: dict | None, args) -> dict:
     nmax = int(args.sys_modes or 0)
     n = n_all if nmax <= 0 else min(nmax, n_all)
     scfg = cfg if table_problem.cfg is cfg else table_problem.cfg
+    from .config import portable
     from .report import sha256
 
     alts = [[str(f), sha256(f)] for a in cfg.get("systematics", {}).get("library_alternatives") or []
             for f in sorted(Path(a).glob("*")) if f.is_file()]  # the library_<k> swaps read these bytes
-    ck = (lambda inp: _ck_get(args, f"sys-{_key(inp, alts)}"),
-          lambda inp, r: _ck_put(args, f"sys-{_key(inp, alts)}", r))
+    d = cfg.get("_meta", {}).get("dir")  # paths relative to $ZEEMAP_DATA, as in the resume guard (issue #2)
+    ck = (lambda inp: _ck_get(args, f"sys-{_key(portable(inp, d), portable(alts, d))}"),
+          lambda inp, r: _ck_put(args, f"sys-{_key(portable(inp, d), portable(alts, d))}", r))
     sr = run_systematics(table_problem, scfg, res.modes[:n], unc, args.seed, args.workers, log=_say, checkpoint=ck)
     d = sr.to_dict()
     d["modes_without_systematics"] = list(range(n + 1, n_all + 1))
@@ -326,7 +328,7 @@ def _systematics(table_problem, cfg: dict, res, unc: dict | None, args) -> dict:
 
 
 def _fit(args, argv) -> int:
-    from .config import ConfigError, load_config
+    from .config import ConfigError, load_config, portable
     from .problem import Problem
     from .report import input_files, now, versions, write_fit
     from .search import run_search
@@ -349,7 +351,10 @@ def _fit(args, argv) -> int:
     shas = {"library": {f: h for f, h in inputs.items() if f.startswith(lib)},  # the configuration file is not
             "data": {f: h for f, h in inputs.items()
                      if not f.startswith(lib) and f != cfg.get("_meta", {}).get("path")}}
-    guard = {sec: _key(cfg.get(sec), shas.get(sec)) for sec in GUARD}  # sections and the bytes of their files
+    # sections and the bytes of their files, with paths as written relative to $ZEEMAP_DATA (portable), so that a
+    # moved or copied data root with the same files resumes (issue #2)
+    d = cfg.get("_meta", {}).get("dir")
+    guard = {sec: _key(portable(cfg.get(sec), d), portable(shas.get(sec), d)) for sec in GUARD}
     v = versions()
     guard.update(code=_key(v["zeemap"], v["zeemap_commit"]), seed=int(args.seed),
                  starts=int(cfg["search"]["n_starts"] if args.starts is None else args.starts))

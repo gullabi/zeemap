@@ -391,7 +391,9 @@ compare. They use Hypothesis (a library that generates many random inputs) with 
     table stage, the profile walks and every refit come from their checkpoints (run.json `resumed`) and only the MCMC
     runs; `--from` a search-only run (`--no-mcmc --no-systematics`) with the MCMC and the systematics on draws no
     starts, walks no profile again and gives the same outputs; a resume with a changed data path, or with changed
-    bytes of a data file at the same path, stops with one line naming `data` and exit status 2; `run_search` resumed
+    bytes of a data file at the same path, stops with one line naming `data` and exit status 2; `--from` with
+    `$ZEEMAP_DATA` pointing at a byte-identical copy of the data root resumes the search and takes every later stage
+    from its checkpoint, with the same outputs (issue #2); `run_search` resumed
     from each state it saved (round 0, the kernel stage with the full likelihood, a restart round that met the stop
     rule with `rounds_max` = 3) gives the uninterrupted search's result.
 - Covers: FIELD-4, PAR-4, SEARCH-1, SEARCH-3, SEARCH-7, SEARCH-9, SYS-1, SYS-4, DIAG-2, DIAG-3, ENG-4, ENG-7, ENG-8, CLI-2, CLI-3, CLI-4

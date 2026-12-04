@@ -8,7 +8,8 @@ from them. On the small synthetic problem of tests/test_v6_determinism.py (fitte
 - `--from` a search-only run (`--no-mcmc --no-systematics`) with the MCMC and the systematics on does not search again
   or walk the profiles again, and gives the same outputs;
 - a resume with a changed data path, or with changed bytes of a data file at the same path, stops with a one-line
-  message naming `data` and exit status 2;
+  message naming `data` and exit status 2; `--from` with $ZEEMAP_DATA pointing at a byte-identical copy of the data
+  root resumes and gives the same outputs (issue #2: the guard compares paths as written relative to $ZEEMAP_DATA);
 - `run_search` resumed from each state it saved (round 0, the kernel stage with the full likelihood, a restart round
   that met the stop rule with `rounds_max` = 3) gives the uninterrupted search's result;
 - a checkpoint that names a global outside zeemap's classes and numpy's arrays (here os.system) is refused when it is
@@ -130,6 +131,25 @@ def test_v7k_resume_refuses_changed_data(runs, capsys):
         err = capsys.readouterr().err.strip().splitlines()
         assert len(err) == 2 and "cannot resume" in err[1] and "data" in err[1], err  # err[0]: the problem line
         assert not (tmp / "refused" / "modes.json").exists()
+
+
+@pytest.mark.slow  # needs the search-only run of the fixture
+def test_v7k_from_resumes_when_the_data_root_moves(runs, data_root, tmp_path, monkeypatch, capsys):  # noqa: F811
+    tmp, cfg = runs
+    import shutil
+
+    moved = tmp_path / "moved"
+    shutil.copytree(data_root, moved, symlinks=True)
+    monkeypatch.setenv("ZEEMAP_DATA", str(moved))
+    capsys.readouterr()
+    assert _fit(cfg, tmp_path / "later", *LATER, "--from", str(tmp / "search")) == 0
+    err = capsys.readouterr().err
+    assert "starts drawn" not in err and "resumed after round 1" in err
+    _same(tmp / "whole", tmp_path / "later")
+    # from the whole run every later stage comes from its checkpoint too (their keys hold no absolute data paths)
+    assert _fit(cfg, tmp_path / "again", *LATER, "--from", str(tmp / "whole")) == 0
+    assert {"search", "table", "mcmc", "profiles", "sys"} <= set(_used(tmp_path / "again"))
+    _same(tmp / "whole", tmp_path / "again")
 
 
 def test_v7k_checkpoint_naming_other_code_is_refused(tmp_path):

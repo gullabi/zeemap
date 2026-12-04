@@ -10,6 +10,9 @@ or output formats).
 - `fit --mcmc` no longer aborts when no walker can start near a mode (one the search polished too far outside the prior
   `[search.starts]`): that mode gets no MCMC, the reason goes to `intervals.json` (`no_mcmc`) and `report.txt`, and
   the other modes are sampled (#3). Modes the MCMC could start before are sampled as before.
+- `fit --resume` / `--from` no longer refuses a run whose `$ZEEMAP_DATA` moved (another machine, a copied data root)
+  when the files are the same: the guard and the checkpoint keys compare paths as written relative to `$ZEEMAP_DATA`
+  (#2). Checkpoints written by earlier versions are not resumed by this one (the code version differs anyway).
 
 ## 0.1.0 - 2026-11-08
 

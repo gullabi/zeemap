@@ -299,9 +299,10 @@ def test_v14a_prior_draws_match_density():
 
 def test_v14a_mode_outside_the_prior_gets_no_mcmc_and_a_reason():
     """Issue #3: a mode the search polished outside the start distribution [search.starts] (the prior, DESIGN.md
-    section 4, step 0) has zero prior density, so no walker can start near it. run_mcmc raises NoStart naming the part
-    of the prior it lies outside; uncertainty_for_modes keeps going: that mode gets no MCMC result and the reason, the
-    other modes are sampled."""
+    section 4, step 0) has zero prior density there. Just outside the edge the walkers still start on the prior's
+    side and the MCMC runs; too far outside none can start: run_mcmc raises NoStart naming the part of the prior the
+    mode lies outside, and uncertainty_for_modes keeps going: that mode gets no MCMC result and the reason, the other
+    modes are sampled."""
     p = FieldToy()
     cfg = _cfg()
     x = np.zeros(14)
@@ -315,8 +316,12 @@ def test_v14a_mode_outside_the_prior_gets_no_mcmc_and_a_reason():
     assert U.prior_violation(p, cfg, y) == "|c| = 0.263 outside c = 0.25"
     y[0:3] = [700.0, 0.0, 0.0]
     assert U.prior_violation(p, cfg, y) == "|md| = 700 outside md = [200.0, 600.0]; |c| = 0.263 outside c = 0.25"
-    with pytest.raises(U.NoStart, match=r"mode outside the prior \[search.starts\]: \|md\| = 700 .*; \|c\| = 0.263"):
-        U.run_mcmc(p, S.Mode(y, 0.0, None, 1), _cfg(4000), seed=1, handback=False)
+    edge = Gauss(m=[0.0, 0.0], cov=np.eye(2))
+    edge.lo = np.array([0.0, -50.0])
+    r = U.run_mcmc(edge, S.Mode(np.array([-0.05, 0.0]), 0.00125, None, 1), _cfg(4000), seed=1, handback=False)
+    assert r.nevals > 0 and np.all(r.kept()[:, 0] >= 0.0)  # just outside: sampled on the prior's side
+    with pytest.raises(U.NoStart, match=r"^mode outside the prior \[search.starts\]: p0 = -3 outside \[lo, hi\]"):
+        U.run_mcmc(edge, S.Mode(np.array([-3.0, 0.0]), 4.5, None, 1), _cfg(4000), seed=1, handback=False)
     g = Gauss()
     out = U.uncertainty_for_modes(g, [S.Mode(np.array([60.0, 0.0, 0.0]), 5.0, None, 1),
                                       S.Mode(g.m.copy(), 0.0, None, 1)], _cfg(4000), seed=1, handback=False)

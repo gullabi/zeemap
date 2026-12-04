@@ -944,10 +944,6 @@ def run_mcmc(problem, mode, cfg: dict, seed: int, log: Callable[[str], None] | N
     if note:
         say("mcmc: " + note)
     x_mode = np.asarray(mode.x, dtype=float)
-    # the search polishes within [lo, hi], the prior is the start distribution: a mode can lie where the prior is 0
-    why = prior_violation(problem, cfg, x_mode)
-    if why:
-        raise NoStart("mode outside the prior [search.starts]: " + why)
     idx = _free_idx(problem)
     names = [problem.names[i] for i in idx]
     ch = make_chart(problem, cfg, chart)
@@ -979,7 +975,11 @@ def run_mcmc(problem, mode, cfg: dict, seed: int, log: Callable[[str], None] | N
     ens, spreads = [], []
     for e in range(E):
         rng = np.random.default_rng(ss[e])
-        P, spread, vals = _initial_walkers(lpf, z0, cov_z, nwalkers, rng, cap)
+        try:
+            P, spread, vals = _initial_walkers(lpf, z0, cov_z, nwalkers, rng, cap)
+        except NoStart as err:  # the search polishes within [lo, hi]: a mode can lie outside the prior (issue #3)
+            why = prior_violation(problem, cfg, x_mode)
+            raise NoStart("mode outside the prior [search.starts]: " + why if why else str(err)) from None
         spreads.append(spread)
         ens.append(_Ensemble(P, vals, np.random.RandomState(seeds[e] % (2**32)), moves))
     if min(spreads) < START_SPREAD:

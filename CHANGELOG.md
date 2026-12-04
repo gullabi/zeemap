@@ -13,6 +13,9 @@ or output formats).
 - `fit --resume` / `--from` no longer refuses a run whose `$ZEEMAP_DATA` moved (another machine, a copied data root)
   when the files are the same: the guard and the checkpoint keys compare paths as written relative to `$ZEEMAP_DATA`
   (#2). Checkpoints written by earlier versions are not resumed by this one (the code version differs anyway).
+- A resume no longer reuses a systematics refit of an alternative library whose files changed: the checkpoint key now
+  reads the bytes of each `systematics.library_alternatives` entry resolved against `$ZEEMAP_DATA` (it looked in the
+  current directory).
 
 ## 0.1.0 - 2026-11-08
 

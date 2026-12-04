@@ -306,11 +306,12 @@ def _systematics(table_problem, cfg: dict, res, unc: dict | None, args) -> dict:
     nmax = int(args.sys_modes or 0)
     n = n_all if nmax <= 0 else min(nmax, n_all)
     scfg = cfg if table_problem.cfg is cfg else table_problem.cfg
-    from .config import portable
+    from .config import _data_path, portable
     from .report import sha256
 
+    # the library_<k> swaps read these bytes; each entry resolved as the swap resolves library.path
     alts = [[str(f), sha256(f)] for a in cfg.get("systematics", {}).get("library_alternatives") or []
-            for f in sorted(Path(a).glob("*")) if f.is_file()]  # the library_<k> swaps read these bytes
+            for f in sorted(Path(_data_path(a, "systematics.library_alternatives")).glob("*")) if f.is_file()]
     d = cfg.get("_meta", {}).get("dir")  # paths relative to $ZEEMAP_DATA, as in the resume guard (issue #2)
     ck = (lambda inp: _ck_get(args, f"sys-{_key(portable(inp, d), portable(alts, d))}"),
           lambda inp, r: _ck_put(args, f"sys-{_key(portable(inp, d), portable(alts, d))}", r))

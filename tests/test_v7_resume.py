@@ -152,6 +152,33 @@ def test_v7k_from_resumes_when_the_data_root_moves(runs, data_root, tmp_path, mo
     _same(tmp / "whole", tmp_path / "again")
 
 
+@pytest.mark.slow  # a fit with one library swap, resumed after the alternative library changed
+def test_v7k_resume_refits_a_changed_alternative_library(data_root, synth_lib_b, tmp_path, monkeypatch):  # noqa: F811
+    """The sys checkpoint key holds the bytes of each systematics.library_alternatives entry, resolved against
+    $ZEEMAP_DATA as the swap resolves it: replacing the alternative library refits library_1 instead of taking the
+    refit of the old library from its checkpoint (review of PR #12)."""
+    import shutil
+
+    root = tmp_path / "root"
+    shutil.copytree(data_root, root, symlinks=True)
+    os.symlink(root / "synth", root / "alt", target_is_directory=True)
+    monkeypatch.setenv("ZEEMAP_DATA", str(root))
+    cfg = tmp_path / "fit.toml"
+    cfg.write_text(config_text("inj", md=300.0 * np.array([0.0, 0.0, 1.0]), u=0.7,
+                               extra=UNC + '[systematics]\nlibrary_alternatives = ["alt"]\n'))
+    sys_args = ["--no-mcmc", "--systematics", "--sys-modes", "1"]
+    assert _fit(cfg, tmp_path / "a", *sys_args) == 0
+    n_sys = len(json.loads((tmp_path / "a" / "systematics.json").read_text())["modes"][0]["swaps"])
+    assert _fit(cfg, tmp_path / "same", *sys_args, "--from", str(tmp_path / "a")) == 0
+    assert _used(tmp_path / "same").count("sys") == n_sys
+    os.remove(root / "alt")
+    os.symlink(synth_lib_b, root / "alt", target_is_directory=True)
+    assert _fit(cfg, tmp_path / "b", *sys_args, "--from", str(tmp_path / "a")) == 0
+    lib1 = [json.loads((tmp_path / r / "systematics.json").read_text())["modes"][0]["swaps"]["library_1"]["neg_log_l"]
+            for r in ("a", "b")]
+    assert lib1[0] < 1e-4 < lib1[1]  # library_1 refitted on variant b (a: the injection's own library, -ln L ~ 0)
+
+
 def test_v7k_checkpoint_naming_other_code_is_refused(tmp_path):
     from types import SimpleNamespace
 

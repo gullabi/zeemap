@@ -71,6 +71,8 @@ milestone:
 | `model.shift_nodes` | integer >= 2 | 5 | a free shift: records at this many shift values over the parameter's [lo, hi], cubic Lagrange weights between them (DESIGN.md section 5b) |
 | `model.interp_teff` | `"planck"` or `"log"` | `"planck"` | Teff interpolation between slices (LIB-3, DESIGN.md section 5c) |
 | `model.interp_b` | `"linear"` or `"cubic"` (`"pchip"` accepted as an alias of `"cubic"`) | `"linear"` | interpolation in B (FWD-15): `"cubic"` = C1 cubic Hermite in B with three-point slopes, no monotone limiter |
+| `model.records_dtype` | `"float64"` or `"float32"` | `"float64"` | storage of the records (FWD-16): `"float32"` halves their memory; products still sum in float64; such records are not factored |
+| `model.mu_rank` | integer, 0 to NMU | 0 (off) | mu-grid libraries only (FWD-16): keep the records' projection onto this many basis vectors in mu; memory and product cost scale by mu_rank / NMU; the truncation error per Stokes part goes to `diagnostics.json` (`mu_rank_error`) |
 | `model.surface` | `{scheme = "fibonacci", n}` | fibonacci, 5000 | patch grid for the search; error bars use `uncertainty.patches` |
 | `model.ld_mode` | 0, 1 or 3 | 3 | limb-darkening law |
 | `model.fwhm` | A | (none) | instrumental FWHM |

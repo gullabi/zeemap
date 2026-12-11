@@ -490,6 +490,8 @@ def _fit(args, argv) -> int:
                                          for r in window_residuals(probs, fx)]
         if getattr(table_problem.forward, "NMU", 1) > 1:  # LIB-8: area below the smallest library mu
             res.stats["mu_below_fraction"] = table_problem.forward.mu_below_fraction(table_problem.theta(bx)).tolist()
+            if getattr(table_problem.forward, "mu_rank_error", None) is not None:  # FWD-16: truncation of the mu basis
+                res.stats["mu_rank_error"] = dict(zip(("I", "V"), table_problem.forward.mu_rank_error.tolist()))
     sysd = None
     if args.systematics:
         sysd = _systematics(table_problem, cfg, res, unc, args)

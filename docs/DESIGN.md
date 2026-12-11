@@ -644,6 +644,20 @@ mu only. A patch with mu below the smallest library mu takes the smallest-mu spe
 fraction is written to `diagnostics.json`. Memory grows with NMU (about 54 MB per mu value per Teff slice); ENG-6 still
 applies, and a library that would break it stops the run with a message.
 
+Compact records (FWD-16, #18), both off by default. `model.records_dtype = "float32"` stores the records in float32
+(the library's own precision) and converts 1 024 rows at a time to float64 inside each product, so sums stay float64;
+the records then differ from the float64 ones by the float32 rounding of the convolved values (about 3e-8 relative),
+and they are not factored. On one core, at 51 rows x 52 500 nodes x 3 208 columns, the blocked product takes
+541 ms against 566 ms in float64; at one row 169 ms against 130 ms. A float32 matrix product would be 2.4 times
+faster but sums in float32 (relative error 6e-7 to 3e-6 of the product, noise that reaches finite-difference
+gradients), so it is not offered. `model.mu_rank = k` keeps the projection of the records onto the k leading
+eigenvectors of their mu x mu Gram matrix (I and V parts each scaled to unit trace) and maps the node weights onto
+the same basis (forward.py module docstring); the error is the truncation alone, reported per Stokes part as
+`mu_rank_error`. It pays only when the mu dependence is smooth enough for k well below NMU; the error grows quickly
+below the rank the data need, so check `mu_rank_error` and -ln L at a few points against the full records before
+fitting with it. The setup builds the full NMU-plane records before projecting them, so the rank lowers the
+steady memory, not the setup's peak (1 + k / NMU times the full records); with float32 records that peak is halved.
+
 ## 6. Data layout outside the repository
 
 `$ZEEMAP_DATA` points to a directory outside the repository:
@@ -676,11 +690,19 @@ Libraries and observations are not distributed with zeemap; each user supplies t
   matrices of `likelihood.bind_forward` are built from B (r rows instead of the node count). Load cost: the full SVD
   runs before r is known, about 14 s per record set at the RE J0317 size (8500 x 1756,
   single-threaded), so n_teff x n_shift SVDs per process start (fit, eval, inject, every library swap), paid also when no r
-  passes; a fit of many hours does not notice it. The factors are cached per process by the records' hash
+  passes unless the Gram check (setup memory, below) refuses the set first; a fit of many hours does not notice it. The factors are cached per process by the records' hash
   (`forward._FACTORS`) and never released: tens of MB per record set, for every library the process loads.
 - Memory: about 54 MB per Teff slice. The prototype used 1.4 GB per process at start-up; the cause is not yet measured
   (dense whitening matrices account for only about 0.1 GB; a dense convolution matrix for about 0.3 GB). Task T2.2
   measures it first.
+- Setup memory (#18): a slice is read as a read-only memory map (its bytes stay in the page cache, shared by
+  processes and forked workers) and converted to float64 a few B rows at a time while the records are built in
+  place, so the setup holds the records once and no float64 slice. `factor_records` first refuses, from the
+  eigenvalues of the scaled Gram matrix, a set whose tail beyond the largest rank that could pay exceeds
+  1e4 x COMPRESS_TOL^2 (a set refused there would be refused by the SVD); sets near the tolerance go to the SVD as
+  before. On a 20 000 x 2 x 1 604 full-rank set this takes 8.5 s instead of 65.5 s (one thread). The Gram matrix is taken on the
+  smaller side (n x n for a wide set, as without a mu grid; c x c for a tall one) and summed in blocks, so the check
+  never costs more than the SVD it can save.
 
 ## 8. The research prototype
 

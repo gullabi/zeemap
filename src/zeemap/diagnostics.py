@@ -54,10 +54,15 @@ def _records_at_shift(problem, x, t: int) -> np.ndarray:
     model combines with the cubic Lagrange weights of the row's shift (`Forward._coeffs`): the same combination here."""
     fw = problem.forward
     if fw.shift_nodes is None:
-        return fw.records[t]
-    v = float(np.asarray(x, dtype=float)[problem.ishift])
-    w = fw.shift_weights(v)[0]
-    return sum(w[j] * fw.records[t * fw.n_shift + j] for j in np.flatnonzero(w))
+        R = fw.records[t]
+    else:
+        v = float(np.asarray(x, dtype=float)[problem.ishift])
+        w = fw.shift_weights(v)[0]
+        R = sum(w[j] * fw.records[t * fw.n_shift + j] for j in np.flatnonzero(w))
+    if getattr(fw, "mu_basis", None) is None:
+        return R
+    k = fw.mu_basis.shape[1]  # rank-k basis in mu (FWD-16): back to the library's mu values, U S
+    return np.einsum("jk,knqm->jnqm", fw.mu_basis, R.reshape(k, -1, 2, fw.M).astype(np.float64)).reshape(-1, 2, fw.M)
 
 
 def floor_chi2(problem, x) -> dict:

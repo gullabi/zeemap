@@ -214,7 +214,8 @@ Every pass rule uses the tolerances of section 3 unless it says otherwise.
   - V2l: setup memory (#18): on the 3-mu synthetic library, the record build's peak of numpy allocations stays below
     the records plus the convolution matrix plus one float32 slice (no float64 copy of a slice, no second copy of the
     records; the slice is a memory map); a full-rank record set is refused by `factor_records` without an SVD, one
-    with decaying singular values is still factored;
+    with decaying singular values is still factored; on a wide full-rank set (300 x 2 x 2 000) the check's peak stays
+    within twice the records' bytes (the n x n Gram matrix, not the c x c one);
   - V2m: float32 records (FWD-16) on a synthetic 4-mu library: half the bytes, not factored, the float64 spectra to
     1e-6 relative in I and 1e-9 in V/I; the node-weight likelihood path equals the spectra path (1e-10);
   - V2n: rank-k basis in mu (FWD-16) on the same library, whose records have rank 2 in mu: rank 2 gives the full

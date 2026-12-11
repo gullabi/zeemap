@@ -655,7 +655,8 @@ eigenvectors of their mu x mu Gram matrix (I and V parts each scaled to unit tra
 the same basis (forward.py module docstring); the error is the truncation alone, reported per Stokes part as
 `mu_rank_error`. It pays only when the mu dependence is smooth enough for k well below NMU; the error grows quickly
 below the rank the data need, so check `mu_rank_error` and -ln L at a few points against the full records before
-fitting with it.
+fitting with it. The setup builds the full NMU-plane records before projecting them, so the rank lowers the
+steady memory, not the setup's peak (1 + k / NMU times the full records); with float32 records that peak is halved.
 
 ## 6. Data layout outside the repository
 
@@ -699,7 +700,9 @@ Libraries and observations are not distributed with zeemap; each user supplies t
   place, so the setup holds the records once and no float64 slice. `factor_records` first refuses, from the
   eigenvalues of the scaled Gram matrix, a set whose tail beyond the largest rank that could pay exceeds
   1e4 x COMPRESS_TOL^2 (a set refused there would be refused by the SVD); sets near the tolerance go to the SVD as
-  before. On a 20 000 x 2 x 1 604 full-rank set this takes 8.5 s instead of 65.5 s (one thread).
+  before. On a 20 000 x 2 x 1 604 full-rank set this takes 8.5 s instead of 65.5 s (one thread). The Gram matrix is taken on the
+  smaller side (n x n for a wide set, as without a mu grid; c x c for a tall one) and summed in blocks, so the check
+  never costs more than the SVD it can save.
 
 ## 8. The research prototype
 

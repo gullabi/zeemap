@@ -25,7 +25,8 @@ or output formats).
 
 - The forward model's setup holds the records once: library slices are read as memory maps and converted to float64
   a few rows at a time, and a record set that cannot be factored is refused from its Gram matrix without the SVD
-  (#18). Results are unchanged; on the 3-mu synthetic library the record build's peak falls from 157 MB to 60 MB.
+  (#18). Results are unchanged to rounding (the blocked build changes unfactored records by ~1 ulp, ~1e-13
+  relative after factoring); on the 3-mu synthetic library the record build's peak falls from 157 MB to 60 MB.
 - New opt-in settings for large libraries (#18; defaults unchanged): `model.records_dtype = "float32"` stores the
   records in float32 and sums every product in float64 (half the memory); `model.mu_rank = k` keeps a rank-k basis
   in mu for a mu-grid library (memory and product cost x k / NMU) and writes its truncation error to

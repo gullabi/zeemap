@@ -82,19 +82,28 @@ _FACTORS: dict = {}  # factor_records cache: records bytes -> (A, B) or None; ne
 
 
 def _refused_by_gram(X, keep, n, c) -> bool:
-    """True when the factorisation is sure to be refused (DESIGN.md section 7, setup memory): the eigenvalues of the scaled Gram matrix (c x c) are
-    the squared singular values, so its tail beyond the largest rank that could pay, r_max = n c / (2 (n + c)), bounds
-    the SVD's tail there. Only a tail 1e4 x above COMPRESS_TOL**2 (far above the Gram's rounding, ~1e-16) refuses;
-    anything closer goes to the SVD as before, so every accepted factorisation is unchanged."""
+    """True when the factorisation is sure to be refused (DESIGN.md section 7, setup memory): the eigenvalues of the
+    scaled Gram matrix are the squared singular values, so its tail beyond the largest rank that could pay,
+    r_max = n c / (2 (n + c)), bounds the SVD's tail there. The Gram is taken on the smaller side (n x n or c x c) and
+    summed in blocks, so it costs less than the SVD and never copies X. Only a tail 1e4 x above COMPRESS_TOL**2 (far
+    above the rounding of the tail, ~1e-14) refuses; anything closer goes to the SVD as before, so every accepted
+    factorisation is unchanged. r_max < min(n, c) / 2, so the tail is never empty."""
     r_max = int(0.5 * n * c / (n + c))
-    if r_max >= c:
-        return False
     cols = np.concatenate([j for j, _ in keep])
     scale = np.concatenate([np.full(j.size, 1.0 / nm) for j, nm in keep])
     from .search import single_threaded
     with single_threaded():
-        G = X.T @ X  # (2 M, 2 M); NaN only in rows/columns of non-finite pixels, which are dropped next
-        ev = np.linalg.eigvalsh(G[np.ix_(cols, cols)] * scale[:, None] * scale[None, :])[::-1]
+        if n <= c:  # n x n: sum over blocks of kept columns
+            G = np.zeros((n, n))
+            for a in range(0, c, RECORDS_BLOCK):
+                Y = X[:, cols[a:a + RECORDS_BLOCK]] * scale[a:a + RECORDS_BLOCK]
+                G += Y @ Y.T
+        else:  # c x c: sum over blocks of rows
+            G = np.zeros((c, c))
+            for a in range(0, n, RECORDS_BLOCK):
+                Y = X[a:a + RECORDS_BLOCK][:, cols] * scale
+                G += Y.T @ Y
+        ev = np.linalg.eigvalsh(G)[::-1]
     return float(np.sum(np.clip(ev[r_max:], 0.0, None))) > 1e4 * COMPRESS_TOL ** 2
 
 

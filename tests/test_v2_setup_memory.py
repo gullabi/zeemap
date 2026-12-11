@@ -57,3 +57,16 @@ def test_v2l_unfactorable_records_skip_the_svd(monkeypatch):
     sv = 10.0 ** -np.arange(0, 12, 0.5)
     R = np.stack([(rng.normal(size=(n, sv.size)) * sv) @ rng.normal(size=(sv.size, M)) for _ in range(2)], axis=1)
     assert fwd.factor_records(R) is not None
+
+
+def test_v2l_wide_records_gram_check_is_small():
+    """The Gram check on a wide set (fewer node rows than pixel columns, usual without a mu grid) uses the n x n Gram
+    matrix: its peak stays within twice the records' bytes, not the c x c matrix (here 8 x the records)."""
+    R = np.random.default_rng(6).normal(size=(300, 2, 2000))
+    tracemalloc.start()
+    try:
+        assert fwd.factor_records(R) is None
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert peak < 2 * R.nbytes, (peak, R.nbytes)

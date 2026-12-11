@@ -243,6 +243,8 @@ CHECKS: dict[str, Callable] = {
     "data.weight[].w": _nonneg,
     "model.field": _nonempty_str,
     "model.interp_b": _choice("linear", "cubic", "pchip"),
+    "model.records_dtype": _choice("float64", "float32"),
+    "model.mu_rank": _int_from(0),
     "model.interp_teff": _choice("planck", "log"),
     "model.shift_unit": _choice("kms", "A"),
     "model.shift_nodes": _int_from(2),

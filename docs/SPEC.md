@@ -210,6 +210,10 @@ of the star, *then* |B| is 100 MG at the pole and 50 MG at the equator, to 1e-12
 - **FWD-15** SHOULD offer an interpolation in B with a continuous first derivative (monotone piecewise-cubic Hermite,
   "PCHIP"). It becomes a MUST if the linear
   interpolation fails the smoothness check V11. (G2) Checked by: V11.
+- **FWD-16** SHOULD offer compact records for large libraries, both off by default: records stored in float32 and
+  summed in float64 (`model.records_dtype`), and for a mu-grid library a rank-k basis in mu (`model.mu_rank`) whose
+  truncation error per Stokes part is reported. Reason: a library with 6 mu values, 601 B values and 1 604 data
+  pixels needs 1.6 GB of float64 records per Teff slice and process (#18). (G1) Checked by: V2.
 
 Example (FWD-1, FWD-3), Given-When-Then:
 *Given* a synthetic library and a field model with the same B and psi on every patch, *when* the model spectrum is

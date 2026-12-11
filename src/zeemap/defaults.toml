@@ -94,6 +94,10 @@ phase_offset = 0.0
 shift_unit = "kms"
 # a free shift: records at this many shift values over the parameter's [lo, hi], cubic Lagrange weights between them
 shift_nodes = 5
+# storage of the records (FWD-16): "float64", or "float32" (half the memory; products still sum in float64)
+records_dtype = "float64"
+# mu-grid libraries (FWD-16): keep a rank-k basis in mu (1 <= k <= NMU); 0 = off (all mu values)
+mu_rank = 0
 
 # Patch grid for the search: {scheme = "fibonacci", n}.
 [model.surface]

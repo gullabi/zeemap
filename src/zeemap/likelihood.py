@@ -57,6 +57,7 @@ from numpy.polynomial import legendre
 from scipy.linalg import cho_factor, solve_triangular
 from scipy.special import gammaln
 
+from .forward import _matmul
 from .types import DataSet
 
 WORST = 1e30
@@ -548,13 +549,13 @@ class Objective:
                 if c.ndim == 2:  # (K, M) per pixel, raw records only: columns are [I (M), V (M)]
                     cc = np.repeat(c, rep, axis=0)
                     rows = np.flatnonzero(np.any(cc != 0.0, axis=1))
-                    O[rows] += ((Wt[rows] @ A).reshape(rows.size, 2, -1) * cc[rows, None, :]).reshape(rows.size, -1)
+                    O[rows] += (_matmul(Wt[rows], A).reshape(rows.size, 2, -1) * cc[rows, None, :]).reshape(rows.size, -1)
                 elif np.all(c == 1.0):
-                    O += Wt @ A
+                    O += _matmul(Wt, A)
                 else:
                     cc = np.repeat(c, rep)
                     rows = np.flatnonzero(cc)
-                    O[rows] += cc[rows, None] * (Wt[rows] @ A)
+                    O[rows] += cc[rows, None] * _matmul(Wt[rows], A)
             return O
 
         nodes_eff = max([r1 - r0 if fw.factors[t] is None else fw.factors[t][0].shape[1] for t, _ in weights],

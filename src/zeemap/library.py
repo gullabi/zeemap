@@ -157,8 +157,9 @@ def read_slice(libdir: str | Path, info: LibraryInfo, teff: float) -> np.ndarray
             f"{path}: {actual} bytes, but info.dat implies {mu}NB x NP x 2 x NL = "
             f"{mun}{len(info.bs)} x {len(info.psis)} x 2 x {info.nl} float32 = {expected} bytes"
         )
-    data = np.fromfile(path, dtype=DTYPE)
-    return data.reshape(info.slice_shape())
+    # a read-only memory map: the bytes stay in the page cache (shared by processes and forked workers), not in the
+    # process's own memory; the forward model reads each slice once to build its records (DESIGN.md section 7)
+    return np.memmap(path, dtype=DTYPE, mode="r", shape=info.slice_shape()).view(np.ndarray)
 
 
 def write_info(libdir: str | Path, info: LibraryInfo) -> Path:

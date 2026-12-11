@@ -210,8 +210,18 @@ Every pass rule uses the tolerances of section 3 unless it says otherwise.
   - V2k: mu-grid library (LIB-8): a synthetic library with 3 mu values (`tests/synth.py --nmu 3`) is read and checked
     for size; at a library node in (B, psi, mu) the patch spectrum is that record; halfway between two mu values it is
     their mean; the disc sum applies no limb-darkening factor; a patch below the smallest mu takes the edge record and
-    is counted.
-- Covers: LIB-1, LIB-2, LIB-3, LIB-5, LIB-6, LIB-8, FWD-1, FWD-3, FWD-4, FWD-5, FWD-13, DATA-7, DIAG-1
+    is counted;
+  - V2l: setup memory (#18): on the 3-mu synthetic library, the record build's peak of numpy allocations stays below
+    the records plus the convolution matrix plus one float32 slice (no float64 copy of a slice, no second copy of the
+    records; the slice is a memory map); a full-rank record set is refused by `factor_records` without an SVD, one
+    with decaying singular values is still factored;
+  - V2m: float32 records (FWD-16) on a synthetic 4-mu library: half the bytes, not factored, the float64 spectra to
+    1e-6 relative in I and 1e-9 in V/I; the node-weight likelihood path equals the spectra path (1e-10);
+  - V2n: rank-k basis in mu (FWD-16) on the same library, whose records have rank 2 in mu: rank 2 gives the full
+    spectra (1e-6 in I, 1e-8 in V/I) with half the planes, rank 1 does not (above 1e-3); the node-weight path equals
+    the spectra path (1e-10); the node histograms still sum over the library's mu values; mu_rank outside 0 to NMU,
+    or above 0 with a mu = 1 library, is refused; 0 is off; both settings are known to the configuration check.
+- Covers: LIB-1, LIB-2, LIB-3, LIB-5, LIB-6, LIB-8, FWD-16, FWD-1, FWD-3, FWD-4, FWD-5, FWD-13, DATA-7, DIAG-1
 
 **V3. Symmetries and consistency (metamorphic and property tests).**
 These need no known answer. They change the input in a way that must not matter, or must matter in a known way, and

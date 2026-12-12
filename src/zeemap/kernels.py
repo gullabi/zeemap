@@ -290,3 +290,18 @@ def field_multipoles(points, centres, axes, strengths, out):
             out[k, i, 0] = bx
             out[k, i, 1] = by
             out[k, i, 2] = bz
+
+
+@njit(cache=True)
+def weighted_rows(W, R, used):
+    """W[:, used] @ R[used] for W (rows, n) and R (n, c) of any float type, summed in float64 without copying a row of
+    R: the disc-sum product over the weighted nodes only (zeemap#17), for few rows, where a matrix product over the
+    whole node range streams mostly rows of zero weight (μ outermost in the node order)."""
+    out = np.zeros((W.shape[0], R.shape[1]))
+    for k in used:
+        for r in range(W.shape[0]):
+            w = W[r, k]
+            if w != 0.0:
+                for j in range(R.shape[1]):
+                    out[r, j] += w * R[k, j]
+    return out

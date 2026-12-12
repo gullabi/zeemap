@@ -95,3 +95,33 @@ def test_v2n_mu_rank(rank2_lib, synth_lib):
             assert "unknown key" not in str(e), e
     with pytest.raises(ValueError, match="mu_rank"):
         _fw(synth_lib, mu_rank=1)  # mu = 1 library
+
+
+@pytest.mark.parametrize("dtype", ["float64", "float32"])
+def test_v2o_product_over_weighted_nodes(rank2_lib, dtype, monkeypatch):
+    """The product over the weighted nodes only (numba loop, zeemap#17) gives the range product's -ln L (1e-12) on
+    unfactored float64 and float32 records, raw and pre-whitened paths, with rank in mu off and on; the loop is taken
+    when rows x weighted nodes <= NODE_LOOP_FACTOR x node range."""
+    import zeemap.likelihood as lk
+
+    calls = []
+    loop = lk.weighted_rows
+    monkeypatch.setattr(lk, "weighted_rows", lambda *a: calls.append(1) or loop(*a))
+    for rank in (0, 2):
+        fw = _fw(rank2_lib, records_dtype=dtype, mu_rank=rank)
+        fw.factors = [None] * len(fw.factors)  # the loop serves unfactored records (real libraries, float32)
+        obj = Objective(fw.dataset, {"objective": {"kind": "chi2", "scale": False}})
+        assert obj.bind_forward(fw) == "on"
+        nodes = fw.node_weights_batch(TH)[:3]
+        used = np.flatnonzero(np.any(nodes[0] != 0.0, axis=(0, 1)))
+        assert used.size < used[-1] - used[0] + 1  # gaps inside the range: the loop skips rows
+        out = {}
+        for factor in (0.0, 1e9):  # never / always the loop
+            monkeypatch.setattr(lk, "NODE_LOOP_FACTOR", factor)
+            for mode in ("pre", "raw"):
+                monkeypatch.setattr(Objective, "_prefer_pre", staticmethod(lambda *a, m=mode: m == "pre"))
+                n0 = len(calls)
+                out[factor, mode] = obj.neg_log_l_nodes(*nodes)
+                assert (len(calls) > n0) == (factor > 0)
+        for mode in ("pre", "raw"):
+            np.testing.assert_allclose(out[1e9, mode], out[0.0, mode], rtol=1e-12)

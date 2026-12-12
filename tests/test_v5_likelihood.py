@@ -168,6 +168,29 @@ def test_v5b_fast_path_equals_exact_path(fast_env, kind, mode, monkeypatch):
     np.testing.assert_allclose(single[ok], cost_old[ok], rtol=1e-10, atol=0)
 
 
+def test_v5b_weighted_node_loop_per_pixel_teff(fast_env, monkeypatch):
+    """The product over the weighted nodes only (zeemap#17) on rows that interpolate between two Teff slices with
+    per-pixel weights (raw records only): the same -ln L as the exact path, 1e-10 (V2o covers one slice)."""
+    import zeemap.likelihood as lk
+
+    pr = fast_env[2]["chi2"]
+    calls = []
+    loop = lk.weighted_rows
+    monkeypatch.setattr(lk, "weighted_rows", lambda *a: calls.append(1) or loop(*a))
+    monkeypatch.setattr(lk, "NODE_LOOP_FACTOR", 1e9)  # always the loop
+    monkeypatch.setattr(pr.forward, "factors", [None] * len(pr.forward.factors))  # the loop serves unfactored records
+    assert pr.objective.bind_forward(pr.forward) == "on"
+    X = _fast_batch(pr, np.random.default_rng(32))
+    exact = pr.objective.neg_log_l(*pr.spectra(X))
+    Wn, sw, bad, _, _ = pr.forward.node_weights_batch(pr.thetas(X), teff=pr._teff(X))
+    assert any(c.ndim == 2 for _, c in sw)  # per-pixel Teff weights
+    fast = pr.objective.neg_log_l_nodes(Wn, sw, bad)
+    assert calls
+    ok = exact < 1e30
+    np.testing.assert_array_equal(exact == 1e30, fast == 1e30)
+    np.testing.assert_allclose(fast[ok], exact[ok], rtol=1e-10, atol=0)
+
+
 @pytest.mark.parametrize("seed", range(8))
 def test_v5b_fast_path_every_switch(fast_env, seed, monkeypatch):
     """Random objective settings (corr, disc, scale, continuum degree or none, i_offset per spectrum) on the same

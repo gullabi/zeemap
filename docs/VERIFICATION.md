@@ -224,7 +224,9 @@ Every pass rule uses the tolerances of section 3 unless it says otherwise.
     or above 0 with a mu = 1 library, is refused; 0 is off; both settings are known to the configuration check;
   - V2o: the node-weight likelihood's product over the weighted nodes only (`kernels.weighted_rows`, #17) gives the
     range product's -ln L (1e-12) on the same library with unfactored float64 and float32 records, rank in mu off
-    and 2, pre-whitened and raw paths; it is taken exactly when `NODE_LOOP_FACTOR` allows it.
+    and 2, pre-whitened and raw paths; it is taken exactly when `NODE_LOOP_FACTOR` allows it; on rows that
+    interpolate between two Teff slices with per-pixel weights it gives the spectra path's -ln L (1e-10;
+    `test_v5b_weighted_node_loop_per_pixel_teff`).
 - Covers: LIB-1, LIB-2, LIB-3, LIB-5, LIB-6, LIB-8, FWD-16, FWD-1, FWD-3, FWD-4, FWD-5, FWD-13, DATA-7, DIAG-1
 
 **V3. Symmetries and consistency (metamorphic and property tests).**

@@ -11,9 +11,9 @@ or output formats).
   the weighted nodes only (a numba loop) instead of the contiguous node range, which with mu outermost is mostly rows
   of zero weight. Results are the same sum in another order (1e-12 relative or better). On one core and a synthetic
   6-mu library (61 302 nodes x 3 208 columns) with the node weights of a 5 000- and an 80 000-patch harm4 disc at
-  50-650 MG, one row costs 27-43 ms instead of 136-140 ms (rank 4 in mu: 30 ms instead of 67-97 ms; float32 records:
-  20-27 ms instead of 151 ms, so float32 is no longer slower than float64 there). Above `NODE_LOOP_FACTOR` (rows x weighted nodes > 6 x node range, ~16 rows with
-  rank 4) the range product is kept, which is faster there.
+  50-650 MG, one row costs 27-43 ms instead of 136-140 ms (rank 4 in mu: 30 ms instead of 67-97 ms; float32 records
+  with rank 4: 27 ms instead of 151 ms, so float32 is no longer slower than float64 there). Above `NODE_LOOP_FACTOR`
+  (rows x weighted nodes > 6 x node range, ~16 rows with rank 4) the range product is kept, which is faster there.
 - Releases are tagged and published by CI when a new version reaches `main` (CONTRIBUTING.md, "Releasing").
 - `fit --mcmc` no longer aborts when no walker can start near a mode (one the search polished too far outside the prior
   `[search.starts]`): that mode gets no MCMC, the reason goes to `intervals.json` (`no_mcmc`) and `report.txt`, and

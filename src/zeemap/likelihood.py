@@ -521,11 +521,12 @@ class Objective:
 
         All products are restricted to the contiguous range of nodes with a non-zero weight in some row of the batch
         (the other nodes contribute exact zeros); with unfactored records and few rows (NODE_LOOP_FACTOR) to the
-        weighted nodes themselves (kernels.weighted_rows: the same sum in another order). Raw I and V for all phases: one product per Teff slice touched with
-        the forward model's records, as forward.spectra, but over the node range only. Each pre-whitened I spectrum
-        (``_fast_layout``) is then taken, when ``_prefer_pre`` says so for this batch, from one product per phase and
-        slice with the precomputed matrices (no whitening left), else from the raw model like every other spectrum
-        (whitening as in the exact path, a dense W_s applied by a triangular solve with L_s); then the continuum QR."""
+        weighted nodes themselves (kernels.weighted_rows: the same sum in another order). Raw I and V for all phases:
+        one product per Teff slice touched with the forward model's records, as forward.spectra, but over the node
+        range only. Each pre-whitened I spectrum (``_fast_layout``) is then taken, when ``_prefer_pre`` says so for
+        this batch, from one product per phase and slice with the precomputed matrices (no whitening left), else from
+        the raw model like every other spectrum (whitening as in the exact path, a dense W_s applied by a triangular
+        solve with L_s); then the continuum QR."""
         if self.fast_path != "on":
             raise RuntimeError(f"the pre-whitened-record path is not available ({self.fast_path})")
         fast = self._fast
@@ -562,7 +563,8 @@ class Objective:
                 if c.ndim == 2:  # (K, M) per pixel, raw records only: columns are [I (M), V (M)]
                     cc = np.repeat(c, rep, axis=0)
                     rows = np.flatnonzero(np.any(cc != 0.0, axis=1))
-                    O[rows] += (mul(Wt[rows], A, f).reshape(rows.size, 2, -1) * cc[rows, None, :]).reshape(rows.size, -1)
+                    Orows = mul(Wt[rows], A, f).reshape(rows.size, 2, -1) * cc[rows, None, :]
+                    O[rows] += Orows.reshape(rows.size, -1)
                 elif np.all(c == 1.0):
                     O += mul(Wt, A, f)
                 else:

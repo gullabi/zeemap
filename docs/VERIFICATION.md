@@ -221,7 +221,10 @@ Every pass rule uses the tolerances of section 3 unless it says otherwise.
   - V2n: rank-k basis in mu (FWD-16) on the same library, whose records have rank 2 in mu: rank 2 gives the full
     spectra (1e-6 in I, 1e-8 in V/I) with half the planes, rank 1 does not (above 1e-3); the node-weight path equals
     the spectra path (1e-10); the node histograms still sum over the library's mu values; mu_rank outside 0 to NMU,
-    or above 0 with a mu = 1 library, is refused; 0 is off; both settings are known to the configuration check.
+    or above 0 with a mu = 1 library, is refused; 0 is off; both settings are known to the configuration check;
+  - V2o: the node-weight likelihood's product over the weighted nodes only (`kernels.weighted_rows`, #17) gives the
+    range product's -ln L (1e-12) on the same library with unfactored float64 and float32 records, rank in mu off
+    and 2, pre-whitened and raw paths; it is taken exactly when `NODE_LOOP_FACTOR` allows it.
 - Covers: LIB-1, LIB-2, LIB-3, LIB-5, LIB-6, LIB-8, FWD-16, FWD-1, FWD-3, FWD-4, FWD-5, FWD-13, DATA-7, DIAG-1
 
 **V3. Symmetries and consistency (metamorphic and property tests).**

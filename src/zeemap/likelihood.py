@@ -58,6 +58,7 @@ from scipy.linalg import cho_factor, solve_triangular
 from scipy.special import gammaln
 
 from .forward import _matmul
+from .kernels import weighted_rows
 from .types import DataSet
 
 WORST = 1e30
@@ -71,6 +72,11 @@ FAST_PATH_MAX_BYTES = 1.5e9
 FAST_PATH_DTYPE = np.float64
 SCALE_RATIO_RANGE = (1e-3, 1e3)  # check_scale: median |model I| / median |data I| outside this is reported
 FAST_GEMM_ROWS = 16  # rows at which a matrix product on one core turns from memory- to compute-bound (_prefer_pre)
+# neg_log_l_nodes multiplies unfactored records over the weighted nodes only (kernels.weighted_rows, zeemap#17) when
+# rows x weighted nodes <= NODE_LOOP_FACTOR x node range, else over the node range (BLAS). On one core of a 2.3 GHz
+# Xeon, a 6-mu library (61 302 nodes x 3 208 columns) and a harm4 disc (9 000-15 000 weighted nodes in a range of
+# 56 000) the loop is 3-5x faster for 1 row and the two cross near 6 (rank 4 in mu: 16 rows, 6 mu: ~40).
+NODE_LOOP_FACTOR = 6.0
 
 DEFAULTS = {
     "kind": "full",
@@ -514,7 +520,8 @@ class Objective:
         (forward.node_weights_batch gives the arguments). Invalid rows -> 1e30.
 
         All products are restricted to the contiguous range of nodes with a non-zero weight in some row of the batch
-        (the other nodes contribute exact zeros). Raw I and V for all phases: one product per Teff slice touched with
+        (the other nodes contribute exact zeros); with unfactored records and few rows (NODE_LOOP_FACTOR) to the
+        weighted nodes themselves (kernels.weighted_rows: the same sum in another order). Raw I and V for all phases: one product per Teff slice touched with
         the forward model's records, as forward.spectra, but over the node range only. Each pre-whitened I spectrum
         (``_fast_layout``) is then taken, when ``_prefer_pre`` says so for this batch, from one product per phase and
         slice with the precomputed matrices (no whitening left), else from the raw model like every other spectrum
@@ -537,6 +544,12 @@ class Objective:
         fw = fast["forward"]
         recs = fw.records  # (n_teff, nodes, 2, M), C-contiguous: a node range is a view
         M = recs.shape[3]
+        rel = used - r0  # weighted nodes within the range
+
+        def mul(Wt, A, f):  # Wt @ A over the range, or over the weighted nodes only (zeemap#17)
+            if f is None and Wt.shape[0] * rel.size <= NODE_LOOP_FACTOR * (r1 - r0):
+                return weighted_rows(np.ascontiguousarray(Wt), A, rel)
+            return _matmul(Wt, A)
 
         def product(Wr, mats, ncol, rep):  # sum over slices of c_t (per row, repeated rep times) * (Wr @ mats(t))
             O = np.zeros((Wr.shape[0], ncol))
@@ -549,13 +562,13 @@ class Objective:
                 if c.ndim == 2:  # (K, M) per pixel, raw records only: columns are [I (M), V (M)]
                     cc = np.repeat(c, rep, axis=0)
                     rows = np.flatnonzero(np.any(cc != 0.0, axis=1))
-                    O[rows] += (_matmul(Wt[rows], A).reshape(rows.size, 2, -1) * cc[rows, None, :]).reshape(rows.size, -1)
+                    O[rows] += (mul(Wt[rows], A, f).reshape(rows.size, 2, -1) * cc[rows, None, :]).reshape(rows.size, -1)
                 elif np.all(c == 1.0):
-                    O += _matmul(Wt, A)
+                    O += mul(Wt, A, f)
                 else:
                     cc = np.repeat(c, rep)
                     rows = np.flatnonzero(cc)
-                    O[rows] += cc[rows, None] * _matmul(Wt[rows], A)
+                    O[rows] += cc[rows, None] * mul(Wt[rows], A, f)
             return O
 
         nodes_eff = max([r1 - r0 if fw.factors[t] is None else fw.factors[t][0].shape[1] for t, _ in weights],

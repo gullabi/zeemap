@@ -75,8 +75,8 @@ Every pass rule uses the tolerances of section 3 unless it says otherwise.
 - Items:
   - V1a: field of each component against the formulas of DESIGN.md section 2, and against a numerical gradient of its
     potential (central differences, step 1e-5, agreement 1e-7); for "harm4" and "harm8", each of their 24 and 80 field
-    numbers against the gradient of a Schmidt potential written with scipy's lpmv (agreement 1e-7 of the largest
-    gradient), the value on the z axis against the limit next to it, the l = 1 part of "harm4" against the centred
+    numbers against the gradient of a Schmidt potential written with scipy's lpmv (agreement 1e-7 for "harm4"; for
+    "harm8" 1e-7 of the largest gradient, because the truncation error of the central differences grows with l), the value on the z axis against the limit next to it, the l = 1 part of "harm4" against the centred
     dipole, and "harm8" with its l = 5..8 coefficients at zero against "harm4";
   - V1b: Fibonacci patch areas sum to 4 pi;
   - V1c: the visible projected area (sum of area x mu over visible patches) is pi within 1e-4 at 5000 patches, for each

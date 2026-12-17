@@ -17,7 +17,7 @@ from typing import Callable
 import numpy as np
 
 from . import kernels
-from .config import HARM_NAMES, harm_names
+from .config import HARM8_NAMES, HARM_NAMES, harm_names
 
 AQ_LENGTH_WIDTH = 0.1  # width of the Gaussian penalty on ln|aq| (DESIGN.md section 4, step 0)
 
@@ -369,10 +369,6 @@ def harm_terms(lmax: int) -> list[tuple[int, int, str]]:
     return [(int(n[1]), int(n[2]), n[0]) for n in harm_names(lmax)]
 
 
-#: (l, m, "g" or "h") of the l >= 2 Gauss coefficients of "harm4", in the order of config.HARM_NAMES
-HARM_TERMS = harm_terms(4)
-
-
 def _harm_basis(points, lmax: int = 4) -> np.ndarray:
     """((lmax + 1)^2 - 1, N, 3): the fields of the field numbers at unit value (md_x, md_y, md_z, then
     harm_terms(lmax)); for lmax = 4 the 24 numbers of "harm4".
@@ -422,10 +418,6 @@ def _harm_mirror(lmax: int) -> np.ndarray:
     return np.array([1.0, 1.0, -1.0] + [(-1.0) ** (l + m) for l, m, _ in harm_terms(lmax)] + [-1.0])
 
 
-#: the mirror signs of "harm4"
-HARM_MIRROR = _harm_mirror(4)
-
-
 class _Harm(FieldModel):
     """Full centred multipole expansion up to l = LMAX (FIELD-4).
 
@@ -435,7 +427,7 @@ class _Harm(FieldModel):
     basis of the points, kept for the last points.
     """
 
-    LMAX = 4
+    LMAX: int  # set by each subclass
 
     def __init__(self):
         self._pts = None
@@ -511,7 +503,7 @@ class Harm8(_Harm):
     """
 
     LMAX = 8
-    names = ["md_x", "md_y", "md_z", *harm_names(8), "u"]
+    names = ["md_x", "md_y", "md_z", *HARM8_NAMES, "u"]
     dim = 81
 
 

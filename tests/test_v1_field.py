@@ -135,8 +135,10 @@ def _harm_potential(points, l, m, k):
     return schmidt * (-1) ** m * lpmv(m, l, p[:, 2] / r) * t / r ** (l + 1)
 
 
-@pytest.mark.parametrize("name, lmax", [("harm4", 4), ("harm8", 8)])
-def test_v1a_harm_is_minus_the_gradient_of_the_schmidt_potential(name, lmax):
+# "harm4": absolute 1e-7; "harm8": 1e-7 of the largest gradient, as the central-difference truncation grows with l
+# (up to 1.7e-6 against gradients up to ~480 at these points; decision #44)
+@pytest.mark.parametrize("name, lmax, rel", [("harm4", 4, False), ("harm8", 8, True)])
+def test_v1a_harm_is_minus_the_gradient_of_the_schmidt_potential(name, lmax, rel):
     # each field number at unit value against central differences of its potential (sign, Schmidt
     # normalisation, the theta derivative and B_phi); md = 2 (g11, h11, g10)
     pts = _random_points(np.random.default_rng(40), 60)
@@ -149,12 +151,12 @@ def test_v1a_harm_is_minus_the_gradient_of_the_schmidt_potential(name, lmax):
         th[j] = 1.0
         grad = np.stack([(_harm_potential(pts + h * e, l, mm, k) - _harm_potential(pts - h * e, l, mm, k)) / (2 * h)
                          for e in np.eye(3)], axis=1)
-        np.testing.assert_allclose(m.evaluate(pts, th), -scale * grad, atol=1e-7 * max(1.0, np.abs(grad).max()),
+        np.testing.assert_allclose(m.evaluate(pts, th), -scale * grad, atol=1e-7 * (max(1.0, np.abs(grad).max()) if rel else 1.0),
                                    err_msg=f"{k}{l}{mm}")
     # on the z axis (no azimuth) the field is the limit along phi = 0
     th = np.random.default_rng(41).normal(size=m.dim) * 50.0
     for z in (1.0, -1.0):
-        np.testing.assert_allclose(m.evaluate([[0.0, 0.0, z]], th), m.evaluate([[1e-9, 0.0, z]], th), atol=1e-5)
+        np.testing.assert_allclose(m.evaluate([[0.0, 0.0, z]], th), m.evaluate([[1e-9, 0.0, z]], th), atol=1e-6)
 
 
 def test_v1a_harm8_extends_harm4():

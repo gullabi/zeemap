@@ -74,9 +74,10 @@ Every pass rule uses the tolerances of section 3 unless it says otherwise.
 - What: each formula is implemented right.
 - Items:
   - V1a: field of each component against the formulas of DESIGN.md section 2, and against a numerical gradient of its
-    potential (central differences, step 1e-5, agreement 1e-7); for "harm4", each of its 24 field numbers against the
-    gradient of a Schmidt potential written with scipy's lpmv, its value on the z axis against the limit next to it,
-    and its l = 1 part against the centred dipole;
+    potential (central differences, step 1e-5, agreement 1e-7); for "harm4" and "harm8", each of their 24 and 80 field
+    numbers against the gradient of a Schmidt potential written with scipy's lpmv (agreement 1e-7 for "harm4"; for
+    "harm8" 1e-7 of the largest gradient, because the truncation error of the central differences grows with l), the value on the z axis against the limit next to it, the l = 1 part of "harm4" against the centred
+    dipole, and "harm8" with its l = 5..8 coefficients at zero against "harm4";
   - V1b: Fibonacci patch areas sum to 4 pi;
   - V1c: the visible projected area (sum of area x mu over visible patches) is pi within 1e-4 at 5000 patches, for each
     of 100 fixed observer directions; and the rms relative error over those directions falls by at least 2 when the
@@ -85,7 +86,7 @@ Every pass rule uses the tolerances of section 3 unless it says otherwise.
   - V1e: interpolation at a library node returns that node; linear interpolation halfway between two nodes returns
     their mean; the PCHIP option is exact for data linear in B and has a continuous first derivative at the nodes
     (checked numerically, 1e-8);
-  - V1f: for "harm4", the equator mirror (B'(M p) = M B(p)), `rotated` (B'(p) = R B(R^T p)),
+  - V1f: for "harm4" and "harm8", the equator mirror (B'(M p) = M B(p)), `rotated` (B'(p) = R B(R^T p)),
     `Problem.mirror` and, with one phase, `nuisance_coordinates`;
   - V1g: closed-form integration over the noise scale and the continuum equals brute-force numerical integration on a
     small problem, for differences of -ln L between parameter sets (to 1e-6);

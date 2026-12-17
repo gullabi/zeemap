@@ -40,9 +40,18 @@ DATA_ENV = "ZEEMAP_DATA"
 FALSE_OK = {"objective.corr", "objective.disc", "objective.continuum"}
 #: vector parameters (value = 3 numbers; lo, hi bound the length) and scalar parameters (FORMATS.md section 3)
 VECTOR_PARAMETERS = ("md", "mo", "aq", "c")
-#: the l >= 2 Gauss coefficients of the field model "harm4", in parameter order (g20, g21, h21, g22, h22, g30, ..., h44)
-HARM_NAMES = tuple(f"{k}{l}{m}" for l in range(2, 5) for m in range(l + 1) for k in "gh" if not (k == "h" and m == 0))
-SCALAR_PARAMETERS = ("bq", "bo", "teff", "shift", "u") + HARM_NAMES
+
+
+def harm_names(lmax: int) -> tuple[str, ...]:
+    """The l >= 2 Gauss coefficients of a centred expansion up to l = lmax, in parameter order (g20, g21, h21, g22,
+    h22, g30, ...); lmax <= 9 keeps every name three characters long."""
+    return tuple(f"{k}{l}{m}" for l in range(2, lmax + 1) for m in range(l + 1) for k in "gh" if not (k == "h" and m == 0))
+
+
+#: the l >= 2 Gauss coefficients of the field models "harm4" and "harm8" (the first 21 of HARM8_NAMES are HARM_NAMES)
+HARM_NAMES = harm_names(4)
+HARM8_NAMES = harm_names(8)
+SCALAR_PARAMETERS = ("bq", "bo", "teff", "shift", "u") + HARM8_NAMES
 PARAMETER_NAMES = VECTOR_PARAMETERS + SCALAR_PARAMETERS
 #: minimum number of entries of the arrays of tables
 MIN_ENTRIES = {"data.phase": 1}

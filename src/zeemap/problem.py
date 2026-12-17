@@ -43,7 +43,7 @@ import weakref
 import numpy as np
 from numpy.polynomial import legendre
 
-from .config import HARM_NAMES, ConfigError
+from .config import HARM8_NAMES, ConfigError
 from .data import exclusion_masks, load_data, window_index, _windows
 from .field import aq_length_penalty, get_model
 from .forward import SMOOTH_WIDTH_MG, Forward  # noqa: F401 (SMOOTH_WIDTH_MG kept importable from here)
@@ -410,7 +410,7 @@ class Problem:
 
     def mirror(self, x) -> np.ndarray:
         """The equator-mirror image of x (DESIGN.md section 2; field.py `canonical`): the field model's `mirror` (u and
-        the z components of md, aq, mo and c negated, bq and bo unchanged; for "harm4" the signs (-1)^(l+m)), the
+        the z components of md, aq, mo and c negated, bq and bo unchanged; for "harm4" and "harm8" the signs (-1)^(l+m)), the
         non-field parameters unchanged; canonical(mirror(x)) = canonical(x). The
         mirror is a symmetry of the exact problem but not of the Fibonacci patch grid, so cost(mirror(x)) - cost(x) is
         quadrature noise (search.settle_mirror)."""
@@ -500,11 +500,11 @@ class Problem:
         """Parameters whose values one phase cannot determine (decision #18): with one phase and the field in vectors,
         the orientation of the whole geometry about the line of sight and the inclination are free (only |md|, beta,
         the centre relative to md and the observer, the B distribution and the non-field parameters are determined),
-        so the components of every field vector, the harm4 coefficients and u are declared nuisance; uncertainty.py
+        so the components of every field vector, the harm4 and harm8 coefficients and u are declared nuisance; uncertainty.py
         samples them but leaves them out of the V14 verdict and reports no interval for them. () otherwise."""
         if len(self.forward.phases) != 1:
             return ()
-        return tuple(n for n in self.field.names if n == "u" or n[-2:] in ("_x", "_y", "_z") or n in HARM_NAMES)
+        return tuple(n for n in self.field.names if n == "u" or n[-2:] in ("_x", "_y", "_z") or n in HARM8_NAMES)
 
     @property
     def aq_penalty_in_cost(self) -> bool:

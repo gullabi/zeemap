@@ -66,7 +66,7 @@ milestone:
 | `data.vi_scale` | number > 0 | 1.0 | factor applied to the observed V/I and its error when the data are read (used by the default V/I swaps) |
 | `[[data.phase]]` | `phase`, `file`, `ierr`, `vierr`, `use_I`, `use_VI`, `i_offset` | `use_I = use_VI = true`, `i_offset = true` | one block per phase; `i_offset = true` adds a free constant to the I continuum, for data whose zero point of I is not known |
 | `[[data.weight]]` | `{stokes, lo, hi, phases, w}` | none | extra weights (DATA-4): the errors of the selected pixels are divided by sqrt(w), in every likelihood; w = 0 removes them |
-| `model.field` | `"dqo"`, `"dqo_aligned"`, `"harm4"` | `"dqo"` | field model (DESIGN.md section 2) |
+| `model.field` | `"dqo"`, `"dqo_aligned"`, `"harm4"`, `"harm8"` | `"dqo"` | field model (DESIGN.md section 2) |
 | `model.shift_unit` | `"kms"` or `"A"` | `"kms"` | unit of the `shift` parameter (FWD-13): a velocity, or a constant in A |
 | `model.shift_nodes` | integer >= 2 | 5 | a free shift: records at this many shift values over the parameter's [lo, hi], cubic Lagrange weights between them (DESIGN.md section 5b) |
 | `model.interp_teff` | `"planck"` or `"log"` | `"planck"` | Teff interpolation between slices (LIB-3, DESIGN.md section 5c) |
@@ -99,7 +99,8 @@ milestone:
 (3 numbers each), `bq`, `c` (3 numbers), `u`, `teff`, `shift` (global, FWD-13; a fixed value is built into the forward
 model, a free one interpolated between shift nodes; a shift per phase is not built). A vector entry has one `step` and
 one length range. Field model "harm4": `md`, `u` and the scalar Gauss coefficients `g20`, `g21`, `h21`, ..., `g44`,
-`h44` (MG; a coefficient not given is fixed at 0; a free one starts uniform in [lo, hi]).
+`h44` (MG; a coefficient not given is fixed at 0; a free one starts uniform in [lo, hi]). Field model "harm8": the
+same up to l = 8, `g20`, ..., `h88` (77 coefficients).
 
 Paths: `library.path` and `data.path` are relative to `$ZEEMAP_DATA`; the files of `[[data.phase]]` are relative to
 `data.path`; every other relative path is relative to the directory of the configuration file. Absolute paths are allowed in a user's own configuration, never in the

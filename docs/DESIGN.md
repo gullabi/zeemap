@@ -42,7 +42,7 @@ cli          eval | fit | inject
 | `library.py` | reader and writer of the library format (FORMATS.md section 1) |
 | `data.py` | observations, errors, fit windows, excluded ranges, weights |
 | `surface.py` | the patch surface (Fibonacci sphere), the observer direction, limb darkening |
-| `field.py` | the field models "dqo", "dqo_aligned" and "harm4" (section 2) |
+| `field.py` | the field models "dqo", "dqo_aligned", "harm4" and "harm8" (section 2) |
 | `kernels.py` | numba kernels of the forward model: the scatter of visible patches onto the library nodes, field sums |
 | `forward.py` | the forward model: parameters to model I and V/I on the data grid, for a batch |
 | `forward_reference.py` | a plain numpy reference of the forward model, written for clarity (check V5a) |
@@ -134,6 +134,12 @@ forward-model study: with this convention the l <= 4 sets of PG 1015+014 (Euchne
 8247 (Jordan 2003) match their published spectra.
 Jordan's printed sign of the field (B_r = -(l+1) ...) gives the mirror image of his spectrum, so a sign read from a paper
 alone is not enough.
+
+**"harm8": the full expansion up to l = 8** (FIELD-4, decision #44). As "harm4" with l = 1..8: m_d, the 77
+coefficients g20, ..., h88 (the first 21 those of "harm4") and u, 81 numbers; the same basis recursion, mirror signs,
+canonical form and `rotated`. A "harm4" fit is a "harm8" start with the l = 5..8 coefficients at zero. Meant for
+polishes from given starts (e.g. "harm4" fits): with 77 coefficients, starts drawn uniform in [lo, hi] mostly put
+part of the surface outside a library's B range, so a search from random starts is not what it is for.
 
 ## 3. Search for modes
 

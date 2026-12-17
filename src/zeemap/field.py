@@ -1,4 +1,4 @@
-"""Field models "dqo", "dqo_aligned" and "harm4" (SPEC.md FIELD-1 to FIELD-4, PAR-1, PAR-2).
+"""Field models "dqo", "dqo_aligned", "harm4" and "harm8" (SPEC.md FIELD-1 to FIELD-4, PAR-1, PAR-2).
 
 Formulas: DESIGN.md section 2. Interfaces: DEV_INTERFACES.md, "Parameter vector (field + geometry), field.py".
 
@@ -17,7 +17,7 @@ from typing import Callable
 import numpy as np
 
 from . import kernels
-from .config import HARM_NAMES
+from .config import HARM_NAMES, harm_names
 
 AQ_LENGTH_WIDTH = 0.1  # width of the Gaussian penalty on ln|aq| (DESIGN.md section 4, step 0)
 
@@ -202,7 +202,7 @@ class FieldModel:
 
     def mirror(self, theta) -> np.ndarray:
         """The equator-mirror image (Problem.mirror, search.settle_mirror): u and the parameters named *_z negated. A
-        model whose mirror has other signs overrides it ("harm4")."""
+        model whose mirror has other signs overrides it ("harm4", "harm8")."""
         t = np.array(self._theta(theta), dtype=float)
         for i, n in enumerate(self.names):
             if n == "u" or n.endswith("_z"):
@@ -361,14 +361,21 @@ class DQOAligned(FieldModel):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Full multipole expansion up to l = 4 (FIELD-4)
+# Full multipole expansions up to l = 4 and l = 8 (FIELD-4)
+
+
+def harm_terms(lmax: int) -> list[tuple[int, int, str]]:
+    """(l, m, "g" or "h") of the l >= 2 Gauss coefficients up to l = lmax, in the order of config.harm_names(lmax)."""
+    return [(int(n[1]), int(n[2]), n[0]) for n in harm_names(lmax)]
+
 
 #: (l, m, "g" or "h") of the l >= 2 Gauss coefficients of "harm4", in the order of config.HARM_NAMES
-HARM_TERMS = [(int(n[1]), int(n[2]), n[0]) for n in HARM_NAMES]
+HARM_TERMS = harm_terms(4)
 
 
-def _harm_basis(points) -> np.ndarray:
-    """(24, N, 3): the fields of the 24 "harm4" field numbers at unit value (md_x, md_y, md_z, then HARM_TERMS).
+def _harm_basis(points, lmax: int = 4) -> np.ndarray:
+    """((lmax + 1)^2 - 1, N, 3): the fields of the field numbers at unit value (md_x, md_y, md_z, then
+    harm_terms(lmax)); for lmax = 4 the 24 numbers of "harm4".
 
     B = -grad V with V = sum (g cos m phi + h sin m phi) P_l^m(cos theta) / r^(l+1) (R = 1; Langel 1987),
     P_l^m Schmidt semi-normalised without the Condon-Shortley phase. Per term with T = cos m phi or sin m phi:
@@ -382,12 +389,12 @@ def _harm_basis(points) -> np.ndarray:
     rho = np.hypot(p[:, 0], p[:, 1])
     x, s, phi = p[:, 2] / r, rho / r, np.arctan2(p[:, 1], p[:, 0])
     P, D, Q = {(0, 0): np.ones_like(x)}, {(0, 0): np.zeros_like(x)}, {}
-    for m in range(0, 5):
+    for m in range(0, lmax + 1):
         if m > 0:  # P_m^m from P_{m-1}^{m-1}; Q = P / sin theta
             f = 1.0 if m == 1 else math.sqrt((2 * m - 1) / (2 * m))
             pm, dm = P[(m - 1, m - 1)], D[(m - 1, m - 1)]
             P[(m, m)], D[(m, m)], Q[(m, m)] = f * s * pm, f * (x * pm + s * dm), f * pm
-        for l in range(m + 1, 5):
+        for l in range(m + 1, lmax + 1):
             a, b = (2 * l - 1) / math.sqrt(l * l - m * m), math.sqrt(((l - 1) ** 2 - m * m) / (l * l - m * m))
             p1, d1 = P[(l - 1, m)], D[(l - 1, m)]
             p2, d2 = P.get((l - 2, m), 0.0), D.get((l - 2, m), 0.0)
@@ -406,38 +413,40 @@ def _harm_basis(points) -> np.ndarray:
         return b / r[:, None] ** (l + 2)
 
     dip = [0.5 * term(1, 1, "g"), 0.5 * term(1, 1, "h"), 0.5 * term(1, 0, "g")]
-    return np.stack(dip + [term(l, m, k) for l, m, k in HARM_TERMS])
+    return np.stack(dip + [term(l, m, k) for l, m, k in harm_terms(lmax)])
 
 
-#: sign of each "harm4" number under the equator mirror z -> -z: (-1)^(l+m) for g_lm, h_lm (P_l^m(-x) = (-1)^(l+m)
-#: P_l^m(x)); md_z and u change sign
-HARM_MIRROR = np.array([1.0, 1.0, -1.0] + [(-1.0) ** (l + m) for l, m, _ in HARM_TERMS] + [-1.0])
+def _harm_mirror(lmax: int) -> np.ndarray:
+    """Sign of each number under the equator mirror z -> -z: (-1)^(l+m) for g_lm, h_lm (P_l^m(-x) = (-1)^(l+m)
+    P_l^m(x)); md_z and u change sign."""
+    return np.array([1.0, 1.0, -1.0] + [(-1.0) ** (l + m) for l, m, _ in harm_terms(lmax)] + [-1.0])
 
 
-@register("harm4")
-class Harm4(FieldModel):
-    """Full multipole expansion up to l = 4, centred (FIELD-4; Euchner et al. 2006, A&A 451, 671, Table 4; Jordan
-    2003, astro-ph/0302058).
+#: the mirror signs of "harm4"
+HARM_MIRROR = _harm_mirror(4)
 
-    theta (25): md (3, MG; the l = 1 part, md = 2 (g11, h11, g10)), the 21 Gauss coefficients HARM_NAMES in MG (star
-    frame, z the rotation axis, Schmidt semi-normalised, B = -grad V; `_harm_basis`), u = cos i. The field is linear in
-    the 24 field numbers: `evaluate_batch` is one product with the basis of the points, kept for the last points.
-    Published sets do not state every convention (normalisation, Condon-Shortley phase, sign, observer side);
-    provisionally (DESIGN.md section 2, evidence not a recorded run) a published set enters by negating its odd-m
-    coefficients (Condon-Shortley), `rotated` (a tilted frame) and `mirror` with u kept (an observer on the +z side).
+
+class _Harm(FieldModel):
+    """Full centred multipole expansion up to l = LMAX (FIELD-4).
+
+    theta ((LMAX + 1)^2): md (3, MG; the l = 1 part, md = 2 (g11, h11, g10)), the Gauss coefficients
+    config.harm_names(LMAX) in MG (star frame, z the rotation axis, Schmidt semi-normalised, B = -grad V;
+    `_harm_basis`), u = cos i. The field is linear in the field numbers: `evaluate_batch` is one product with the
+    basis of the points, kept for the last points.
     """
 
-    names = ["md_x", "md_y", "md_z", *HARM_NAMES, "u"]
-    dim = 25
+    LMAX = 4
 
     def __init__(self):
         self._pts = None
         self._basis = None
+        self._nb = (self.LMAX + 1) ** 2 - 1
+        self._sign = _harm_mirror(self.LMAX)
 
     def _basis_for(self, points) -> np.ndarray:
         p = np.asarray(points, dtype=float).reshape(-1, 3)
         if self._pts is None or self._pts.shape != p.shape or not np.array_equal(self._pts, p):
-            self._pts, self._basis = p.copy(), _harm_basis(p).reshape(24, -1)
+            self._pts, self._basis = p.copy(), _harm_basis(p, self.LMAX).reshape(self._nb, -1)
         return self._basis
 
     def evaluate(self, points, theta) -> np.ndarray:
@@ -448,7 +457,7 @@ class Harm4(FieldModel):
         if T.shape[1] != self.dim:
             raise ValueError(f"model {self.name!r} takes {self.dim} parameters, got {T.shape[1]}")
         basis = self._basis_for(points)
-        return (T[:, :24] @ basis).reshape(T.shape[0], -1, 3)
+        return (T[:, :self._nb] @ basis).reshape(T.shape[0], -1, 3)
 
     def valid(self, theta) -> bool:
         t = np.asarray(theta, dtype=float).reshape(-1)
@@ -456,7 +465,7 @@ class Harm4(FieldModel):
 
     def mirror(self, theta) -> np.ndarray:
         """The equator-mirror image (B'(M p) = M B(p), M = diag(1, 1, -1), u -> -u): same B . n and |B|."""
-        return self._theta(theta) * HARM_MIRROR
+        return self._theta(theta) * self._sign
 
     def canonical(self, theta) -> np.ndarray:
         """u >= 0 via the equator mirror."""
@@ -471,10 +480,39 @@ class Harm4(FieldModel):
         R = np.asarray(R, dtype=float)
         pts = np.random.default_rng(0).normal(size=(200, 3))
         pts /= np.linalg.norm(pts, axis=1, keepdims=True)
-        A = _harm_basis(pts).reshape(24, -1).T
+        A = _harm_basis(pts, self.LMAX).reshape(self._nb, -1).T
         b = (R @ self.evaluate(pts @ R, t).T).T.reshape(-1)
         coef = np.linalg.lstsq(A, b, rcond=None)[0]
         return np.concatenate([coef, [t[-1]]])
+
+
+@register("harm4")
+class Harm4(_Harm):
+    """Full multipole expansion up to l = 4, centred (FIELD-4; Euchner et al. 2006, A&A 451, 671, Table 4; Jordan
+    2003, astro-ph/0302058); see `_Harm`.
+
+    theta (25): md (3), the 21 Gauss coefficients HARM_NAMES in MG, u = cos i.
+    Published sets do not state every convention (normalisation, Condon-Shortley phase, sign, observer side);
+    provisionally (DESIGN.md section 2, evidence not a recorded run) a published set enters by negating its odd-m
+    coefficients (Condon-Shortley), `rotated` (a tilted frame) and `mirror` with u kept (an observer on the +z side).
+    """
+
+    LMAX = 4
+    names = ["md_x", "md_y", "md_z", *HARM_NAMES, "u"]
+    dim = 25
+
+
+@register("harm8")
+class Harm8(_Harm):
+    """Full multipole expansion up to l = 8, centred (FIELD-4); see `_Harm`. Its first 24 numbers and u are those of
+    "harm4", so a "harm4" fit is a "harm8" start with the l = 5..8 coefficients at zero.
+
+    theta (81): md (3), the 77 Gauss coefficients HARM8_NAMES (g20, ..., h88) in MG, u = cos i.
+    """
+
+    LMAX = 8
+    names = ["md_x", "md_y", "md_z", *harm_names(8), "u"]
+    dim = 81
 
 
 def aq_length_penalty(theta) -> float:

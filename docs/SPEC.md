@@ -167,8 +167,8 @@ do not build that point while the marker is there.
 - **FIELD-4** SHOULD provide general multipoles up to l = 5, added without changes to the search or error code.
   Reason for SHOULD: no fit compared with zeemap so far used them.
   Built: "harm4", the full centred expansion up to l = 4 with all orders m (Euchner et al. 2006, Table 4; Jordan 2003),
-  DESIGN.md section 2. It is built in, not a plug-in: its coefficient names are in `config.HARM_NAMES` and
-  `Problem.nuisance_coordinates` names them. A model with parameter names of its own still needs changes in `src/`
+  and "harm8", the same up to l = 8 (decision #44), DESIGN.md section 2. They are built in, not plug-ins: their
+  coefficient names are in `config.HARM_NAMES` and `config.HARM8_NAMES` and `Problem.nuisance_coordinates` names them. A model with parameter names of its own still needs changes in `src/`
   (V7e, the xfail toy model).
   (G1) Checked by: V1, V7.
 

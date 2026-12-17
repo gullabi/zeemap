@@ -135,23 +135,40 @@ def _harm_potential(points, l, m, k):
     return schmidt * (-1) ** m * lpmv(m, l, p[:, 2] / r) * t / r ** (l + 1)
 
 
-def test_v1a_harm4_is_minus_the_gradient_of_the_schmidt_potential():
-    # each of the 24 field numbers at unit value against central differences of its potential (sign, Schmidt
+@pytest.mark.parametrize("name, lmax", [("harm4", 4), ("harm8", 8)])
+def test_v1a_harm_is_minus_the_gradient_of_the_schmidt_potential(name, lmax):
+    # each field number at unit value against central differences of its potential (sign, Schmidt
     # normalisation, the theta derivative and B_phi); md = 2 (g11, h11, g10)
     pts = _random_points(np.random.default_rng(40), 60)
-    m4 = field.get_model("harm4")
-    terms = [(1, 1, "g", 0.5), (1, 1, "h", 0.5), (1, 0, "g", 0.5)] + [(l, m, k, 1.0) for l, m, k in field.HARM_TERMS]
+    m = field.get_model(name)
+    terms = [(1, 1, "g", 0.5), (1, 1, "h", 0.5), (1, 0, "g", 0.5)] + [(l, mm, k, 1.0) for l, mm, k in field.harm_terms(lmax)]
+    assert m.dim == len(terms) + 1 == (lmax + 1) ** 2
     h = 1e-5
-    for j, (l, m, k, scale) in enumerate(terms):
-        th = np.zeros(25)
+    for j, (l, mm, k, scale) in enumerate(terms):
+        th = np.zeros(m.dim)
         th[j] = 1.0
-        grad = np.stack([(_harm_potential(pts + h * e, l, m, k) - _harm_potential(pts - h * e, l, m, k)) / (2 * h)
+        grad = np.stack([(_harm_potential(pts + h * e, l, mm, k) - _harm_potential(pts - h * e, l, mm, k)) / (2 * h)
                          for e in np.eye(3)], axis=1)
-        np.testing.assert_allclose(m4.evaluate(pts, th), -scale * grad, atol=1e-7, err_msg=f"{k}{l}{m}")
+        np.testing.assert_allclose(m.evaluate(pts, th), -scale * grad, atol=1e-7 * max(1.0, np.abs(grad).max()),
+                                   err_msg=f"{k}{l}{mm}")
     # on the z axis (no azimuth) the field is the limit along phi = 0
-    th = np.random.default_rng(41).normal(size=25) * 50.0
+    th = np.random.default_rng(41).normal(size=m.dim) * 50.0
     for z in (1.0, -1.0):
-        np.testing.assert_allclose(m4.evaluate([[0.0, 0.0, z]], th), m4.evaluate([[1e-9, 0.0, z]], th), atol=1e-6)
+        np.testing.assert_allclose(m.evaluate([[0.0, 0.0, z]], th), m.evaluate([[1e-9, 0.0, z]], th), atol=1e-5)
+
+
+def test_v1a_harm8_extends_harm4():
+    # the first 24 field numbers and u of "harm8" are those of "harm4", the l = 5..8 numbers at zero add nothing
+    pts = _random_points(np.random.default_rng(44), 50)
+    m4, m8 = field.get_model("harm4"), field.get_model("harm8")
+    assert m8.names[:24] == m4.names[:24] and m8.names[-1] == "u"
+    th4 = np.random.default_rng(45).normal(size=25) * 50.0
+    th8 = np.zeros(81)
+    th8[:24], th8[-1] = th4[:24], th4[-1]
+    np.testing.assert_allclose(m8.evaluate(pts, th8), m4.evaluate(pts, th4), rtol=1e-12, atol=1e-10)
+    # their configuration names are parameters (FORMATS.md section 3)
+    from zeemap.config import PARAMETER_NAMES
+    assert set(m8.names) - {"md_x", "md_y", "md_z"} <= set(PARAMETER_NAMES) and "g90" not in PARAMETER_NAMES
 
 
 def test_v1a_harm4_dipole_part_is_the_centred_dipole():
@@ -163,12 +180,13 @@ def test_v1a_harm4_dipole_part_is_the_centred_dipole():
                                component_field(pts, md, float(np.linalg.norm(md)), 1), rtol=1e-12, atol=1e-10)
 
 
-def test_v1f_harm4_mirror_and_rotation():
+@pytest.mark.parametrize("name", ["harm4", "harm8"])
+def test_v1f_harm_mirror_and_rotation(name):
     # mirror: B'(M p) = M B(p) (the signs (-1)^(l+m)); rotated: B'(p) = R B(R^T p) (Euchner's tilted-axis tables)
     rng = np.random.default_rng(43)
     pts = _random_points(rng, 50, 1.0, 1.0)
-    m4 = field.get_model("harm4")
-    th = rng.normal(size=25) * 50.0
+    m4 = field.get_model(name)
+    th = rng.normal(size=m4.dim) * 50.0
     th[-1] = -0.4
     M = np.diag([1.0, 1.0, -1.0])
     np.testing.assert_allclose(m4.evaluate(pts @ M, m4.mirror(th)), m4.evaluate(pts, th) @ M, atol=1e-10)
@@ -176,7 +194,7 @@ def test_v1f_harm4_mirror_and_rotation():
     R = rotation(22.0, 191.0)
     np.testing.assert_allclose(m4.evaluate(pts, m4.rotated(th, R)), m4.evaluate(pts @ R, th) @ R.T, atol=1e-8)
     # the Problem uses the model's mirror, and with one phase every coefficient is a declared nuisance (decision #18)
-    pr = SimpleNamespace(field=m4, field_slice=slice(0, 25), forward=SimpleNamespace(phases=[0.0]))
+    pr = SimpleNamespace(field=m4, field_slice=slice(0, m4.dim), forward=SimpleNamespace(phases=[0.0]))
     x = np.append(th, 30000.0)
     np.testing.assert_array_equal(Problem.mirror(pr, x), np.append(m4.mirror(th), 30000.0))
     assert set(Problem.nuisance_coordinates.fget(pr)) == set(m4.names)

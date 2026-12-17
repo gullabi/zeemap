@@ -6,6 +6,9 @@ or output formats).
 
 ## Unreleased
 
+- New field model "harm8": the full centred multipole expansion up to l = 8 (81 numbers: md, the Gauss coefficients
+  `g20`, ..., `h88`, u), by the same code as "harm4" (decision #44). Its first 24 numbers and u are those of "harm4", so
+  a "harm4" fit is a "harm8" start with the l = 5..8 coefficients at zero. Meant for polishes from given starts.
 - Faster likelihood on mu-grid libraries (#17): with unfactored records (float32, or float64 that `factor_records`
   refuses, as for most real libraries) and few rows per call, the node-weight likelihood multiplies the weights over
   the weighted nodes only (a numba loop) instead of the contiguous node range, which with mu outermost is mostly rows

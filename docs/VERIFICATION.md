@@ -412,7 +412,11 @@ compare. They use Hypothesis (a library that generates many random inputs) with 
     from its checkpoint, with the same outputs (issue #2); `run_search` resumed
     from each state it saved (round 0, the kernel stage with the full likelihood, a restart round that met the stop
     rule with `rounds_max` = 3) gives the uninterrupted search's result.
-- Covers: FIELD-4, PAR-4, SEARCH-1, SEARCH-3, SEARCH-7, SEARCH-9, SYS-1, SYS-4, DIAG-2, DIAG-3, ENG-4, ENG-7, ENG-8, CLI-2, CLI-3, CLI-4
+  - V7l: `map` on V7's dipole (CLI-5): `map.dat` holds the field model's own B at its points (1e-6), |B| spans the
+    dipole's 200-400 MG (2e-3), the mu columns are n . p of the run's observers, `map.json` names the source and
+    i = 60 deg; with `--modes` it takes the named mode's vector; `map.png` is written when matplotlib is installed
+    (skipped otherwise).
+- Covers: FIELD-4, PAR-4, SEARCH-1, SEARCH-3, SEARCH-7, SEARCH-9, SYS-1, SYS-4, DIAG-2, DIAG-3, ENG-4, ENG-7, ENG-8, CLI-2, CLI-3, CLI-4, CLI-5
 
 **V8. Repository hygiene.**
 - What: nothing forbidden is committed. (That the environment builds from the lock file is checked by CI itself,

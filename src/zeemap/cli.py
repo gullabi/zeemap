@@ -1,5 +1,6 @@
-"""Command line: inject | eval | fit (SPEC.md CLI-2 to CLI-4).
+"""Command line: inject | eval | fit | map (SPEC.md CLI-2 to CLI-5).
 
+    zeemap map <config> -o <dir> [--modes FILE [--mode ID]]
     zeemap inject <config> -o <dir> [--seed N] [--noise none|white|full] [--sigma-i S] [--sigma-vi S]
     zeemap eval <config> -o <dir>
     zeemap fit <config> -o <dir> [--seed N] [--workers W] [--starts N] [--mcmc | --no-mcmc] [--mcmc-modes N]
@@ -53,6 +54,11 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("eval", help="evaluate the configuration's parameter values")
     p.add_argument("config")
     p.add_argument("-o", "--out", required=True, help="output directory")
+    p = sub.add_parser("map", help="draw the surface field of the configuration's parameter values or of a fit's mode")
+    p.add_argument("config")
+    p.add_argument("-o", "--out", required=True, help="output directory")
+    p.add_argument("--modes", default=None, metavar="FILE", help="take the field from this modes.json")
+    p.add_argument("--mode", type=int, default=0, metavar="ID", help="mode id in --modes (default 0)")
     p = sub.add_parser("fit", help="search for modes, error bars (MCMC) and systematic swaps")
     p.add_argument("config")
     p.add_argument("-o", "--out", required=True, help="output directory")
@@ -529,6 +535,17 @@ def _eval(args) -> int:
     return 0
 
 
+def _map(args) -> int:
+    from .config import load_config
+    from .fieldmap import write_map
+
+    info = write_map(args.out, load_config(args.config), args.modes, args.mode)
+    png = " map.png" if info["png"] else " (no map.png: matplotlib not installed)"
+    _say(f"map: {info['field']} from the {info['source']}, |B| {info['B_min_MG']:.1f}-{info['B_max_MG']:.1f} MG, "
+         f"i {info['incl_deg']:.1f} deg; wrote {args.out}/map.dat map.json{png}")
+    return 0
+
+
 def _inject(args) -> int:
     from .config import load_config
     from .inject import inject
@@ -558,6 +575,8 @@ def main(argv=None):
             return _fit(args, argv)
         if args.command == "eval":
             return _eval(args)
+        if args.command == "map":
+            return _map(args)
         return _inject(args)
     except (ConfigError, DataError, LibraryError) as exc:
         _say(f"zeemap {args.command}: {exc}")

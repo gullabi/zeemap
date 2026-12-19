@@ -95,8 +95,9 @@ and why Teff absorbs the difference is not yet understood: it is the first open 
 data shows up as a biased value, not as a wider interval. Add `--mcmc` for error bars from MCMC
 inside each mode (slower). `docs/images/make_readme_figure.py` draws the figure above from `out/first`.
 
-The commands are `zeemap fit`, `zeemap eval` (evaluate one geometry), `zeemap inject` (simulate an observation from
-a configuration and your library; the quick start uses the toy tool instead, because it also makes the library).
+The commands are `zeemap fit`, `zeemap eval` (evaluate one geometry), `zeemap map` (draw the surface field of a
+geometry or of a fit's mode; the figure needs matplotlib), `zeemap inject` (simulate an observation from a
+configuration and your library; the quick start uses the toy tool instead, because it also makes the library).
 Every configuration key you leave out takes its default from [src/zeemap/defaults.toml](src/zeemap/defaults.toml) (a
 few, such as `model.fwhm`, must be given); `zeemap <command> --help` lists the command-line options.
 

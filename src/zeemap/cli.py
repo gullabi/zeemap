@@ -58,7 +58,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("config")
     p.add_argument("-o", "--out", required=True, help="output directory")
     p.add_argument("--modes", default=None, metavar="FILE", help="take the field from this modes.json")
-    p.add_argument("--mode", type=int, default=0, metavar="ID", help="mode id in --modes (default 0)")
+    p.add_argument("--mode", type=int, default=1, metavar="ID", help="mode id in --modes (default 1, the best mode)")
     p = sub.add_parser("fit", help="search for modes, error bars (MCMC) and systematic swaps")
     p.add_argument("config")
     p.add_argument("-o", "--out", required=True, help="output directory")

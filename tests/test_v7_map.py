@@ -17,7 +17,9 @@ import pytest
 
 from test_v7_cli import MD_TRUE, U_TRUE, config_text
 from zeemap import cli
+from zeemap.config import ConfigError
 from zeemap.field import get_model
+from zeemap.fieldmap import field_vector
 from zeemap.surface import observers
 
 pytestmark = pytest.mark.tier1
@@ -67,16 +69,24 @@ def test_v7l_map_takes_the_mode_vector(cfg_path, tmp_path):
     root, p = cfg_path
     names = get_model("dqo").names
     vec = dict(zip(names, np.concatenate([[0.0, 0.0, 300.0], [0.0, 0.0, 0.0, 1.0], np.zeros(6), [1.0]])))
-    (tmp_path / "modes.json").write_text(json.dumps({"names": names, "modes": [
-        {"id": 0, "vector": {k: 0.0 for k in names} | {"md_z": 100.0, "aq_z": 1.0, "u": 1.0}}, {"id": 1, "vector": vec}]}))
+    other = {k: 0.0 for k in names} | {"md_z": 100.0, "aq_z": 1.0, "u": 1.0}
+    modes = tmp_path / "modes.json"  # ids from 1, as report.mode_entry writes them
+    modes.write_text(json.dumps({"names": names, "modes": [{"id": 1, "vector": vec}, {"id": 2, "vector": other}]}))
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("ZEEMAP_DATA", str(root))
-        assert cli.main(["map", str(p), "-o", str(tmp_path / "m"), "--modes", str(tmp_path / "modes.json"),
-                         "--mode", "1"]) == 0
+        assert cli.main(["map", str(p), "-o", str(tmp_path / "m"), "--modes", str(modes)]) == 0  # default: mode 1
+        assert cli.main(["map", str(p), "-o", str(tmp_path / "m2"), "--modes", str(modes), "--mode", "2"]) == 0
+        assert cli.main(["map", str(p), "-o", str(tmp_path / "m3"), "--modes", str(modes), "--mode", "3"]) == 2
     a = np.loadtxt(tmp_path / "m" / "map.dat")
     assert a[:, 5].max() == pytest.approx(300.0, rel=2e-3)
     j = json.loads((tmp_path / "m" / "map.json").read_text())
     assert j["source"].endswith("modes.json mode 1") and j["incl_deg"] == pytest.approx(0.0)
+    assert np.loadtxt(tmp_path / "m2" / "map.dat")[:, 5].max() == pytest.approx(100.0, rel=2e-3)
+
+
+def test_v7l_map_needs_md_and_u(tmp_path):
+    with pytest.raises(ConfigError, match="parameters.u"):
+        field_vector({"model": {"field": "dqo"}, "parameters": {"md": {"value": [0.0, 0.0, 300.0]}}})
 
 
 def test_v7l_map_png_when_matplotlib(cfg_path, tmp_path):

@@ -9,8 +9,9 @@ or output formats).
 - New command `zeemap map <config> -o <dir> [--modes FILE [--mode ID]]` (CLI-5, V7l): the surface field of the
   configuration's parameter values or of a fit's mode, from the field model alone (no library or data is loaded):
   `map.dat` (|B|, B_r and the field on a 2-degree latitude-longitude grid, with n . p per phase), `map.json`, and,
-  when matplotlib can be imported (optional extra: `pip install "zeemap[plot]"`), `map.png`: |B| in a Hammer projection with the magnetic
-  equator and each phase's sub-observer point and limb, and the visible disc per phase in |B| and cos psi.
+  when matplotlib can be imported (optional extra: `pip install "zeemap[plot]"`), `map.png`: |B| in a Hammer
+  projection with the magnetic equator and each phase's sub-observer point and limb, and the visible disc per phase
+  in |B| and cos psi. `--mode` defaults to 1, the best mode.
 
 - Faster likelihood on mu-grid libraries (#17): with unfactored records (float32, or float64 that `factor_records`
   refuses, as for most real libraries) and few rows per call, the node-weight likelihood multiplies the weights over

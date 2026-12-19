@@ -6,7 +6,7 @@ no library or data is loaded. Writes:
   - map.dat: the field on a latitude-longitude grid of the star's frame (z the rotation axis, longitude from +x), with
     n . p for the observer n of each phase (phase + phase_offset, surface.observers);
   - map.json: the field model, its vector, where it came from, the inclination and the range of |B|;
-  - map.png when matplotlib can be imported (not a dependency of zeemap): |B| in a Hammer projection with the
+  - map.png when matplotlib can be imported (the optional extra `plot`; the fit does not need it): |B| in a Hammer projection with the
     magnetic equator (B_r = 0) and each phase's sub-observer point and limb; below, per phase, the disc as the observer
     sees it (rotation axis projected upwards), in |B| and in cos psi = B . n / |B|. Every pixel is the field model
     evaluated at its own point, nothing is interpolated.

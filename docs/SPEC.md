@@ -411,7 +411,7 @@ mode, within the value tolerance of DESIGN.md section 3 of its reference value.
   (G2) Checked by: V7, V15.
 - **CLI-5** MUST provide the command `map`: the surface field of the configuration's parameter values, or of one mode
   of a fit's `modes.json`, as a latitude-longitude table with n . p per phase (`map.dat`, `map.json`) and, when
-  matplotlib can be imported (not a dependency), a figure (`map.png`). Reason: a published field geometry is shown as
+  matplotlib can be imported (the optional extra `plot`, not a dependency of the fit), a figure (`map.png`). Reason: a published field geometry is shown as
   a map drawn by the fitter's own field model and observer convention, so it can be reproduced. (G5) Checked by: V7.
 
 ### 6.12 Engineering (ENG)

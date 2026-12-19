@@ -34,6 +34,9 @@ Issues = "https://github.com/gullabi/zeemap/issues"
 Changelog = "https://github.com/gullabi/zeemap/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
+plot = [
+    "matplotlib",
+]
 dev = [
     "pytest",
     "hypothesis",

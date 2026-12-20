@@ -131,7 +131,11 @@ def fit_spectrum_kernel(lam, y, sig, model, kind, deg, offset, step, fwhm, initi
         return math.sqrt(b[0] * b[1])
 
     init = _clip(initial, bounds)
-    starts = [init, [geo(bounds[0]), 1.0, geo(bounds[2]), 0.3], [geo(bounds[0]), 3.0, geo(bounds[2]), 0.1]]
+    # The last start (short length at its upper bound, small white part) reaches the optimum with a moderate long
+    # part that the other starts can miss: from a short short-length start L-BFGS-B can slide to a local optimum with
+    # a at A_MAX and rho_long near its lower bound.
+    starts = [init, [geo(bounds[0]), 1.0, geo(bounds[2]), 0.3], [geo(bounds[0]), 3.0, geo(bounds[2]), 0.1],
+              [bounds[0][1], 2.0, geo(bounds[2]), J_MIN]]
     f0 = marginal_neg_log_l(lam, y, sig, model, kind, deg, offset, init, scale)
     best = None
     for s in starts:
